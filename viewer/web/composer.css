@@ -1,0 +1,185 @@
+/* composer.css — the field where the person writes to their agent, and the bar tucked under it.
+ * The finish is the Nock Editor's (its base project is MIT, (c) 2025 Bohdan
+ * Triapitsyn, text in THIRD_PARTY.md): a near-black field with grain, a thin chrome edge lit where the pointer is
+ * (rim.mjs writes --rim-x, --rim-y, --rim-a), clear capsules, a white disc to send, and a lower tray. */
+@property --rim-x { syntax: "<length-percentage>"; inherits: false; initial-value: 7%; }
+@property --rim-y { syntax: "<length-percentage>"; inherits: false; initial-value: 0%; }
+@property --rim-a { syntax: "<number>"; inherits: false; initial-value: 0; }
+:root {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --field: #111114; --tray: #08080b; --text: #ededeb; --quiet: #8e8d89;
+  --edge-1: rgb(255 255 255); --edge-2: rgb(165 215 255 / .78); --edge-3: rgb(185 165 255 / .32); --edge-4: rgb(155 186 240 / 0);
+  --line: rgb(255 255 255 / .1); --top: rgb(255 255 255 / .12); --drop: rgb(0 0 0 / .6);
+  --clear: rgb(255 255 255 / .075); --clear-lit: rgb(255 255 255 / .115); --clear-top: rgb(255 255 255 / .14); --clear-line: rgb(255 255 255 / .085);
+  --shine: rgb(215 234 255 / .22); --sheen: rgb(255 255 255 / .13); --sheen-lit: rgb(255 255 255 / .2); --glass: rgb(255 255 255 / .055); --live: #a5d7ff;
+  --disc: radial-gradient(circle at 34% 24%, #fff 0%, #f1f1ee 52%, #dcdcd8 100%); --disc-ink: #3b3b3a;
+}
+:root[data-ground=light] {
+  --field: #e9e8e5; --tray: #d9d8d5; --text: #1c1b18; --quiet: #5f5c54;
+  --edge-1: rgb(20 20 24 / .46); --edge-2: rgb(42 42 48 / .24); --edge-3: rgb(72 70 64 / .08); --edge-4: rgb(72 70 64 / 0);
+  --line: rgb(0 0 0 / .1); --top: rgb(255 255 255 / .8); --drop: rgb(0 0 0 / .14);
+  --clear: rgb(255 255 255 / .5); --clear-lit: rgb(255 255 255 / .75); --clear-top: rgb(255 255 255 / .85); --clear-line: rgb(0 0 0 / .085);
+  --shine: rgb(125 211 252 / .24); --sheen: rgb(255 255 255 / .75); --sheen-lit: rgb(255 255 255 / .95); --glass: rgb(255 255 255 / .34); --live: #1d6fb8;
+  --disc: linear-gradient(180deg, #2b2b2b, #111); --disc-ink: #fafafa;
+}
+
+#foot { position: absolute; z-index: 4; bottom: 12px; left: 50%; transform: translateX(-50%); width: min(800px, calc(100% - 16px)); container-type: inline-size; color: var(--text); }
+
+/* The chrome edge: brightest at the upper left at rest, and under the pointer when that is near. */
+.rim { position: relative; transition: --rim-a .24s ease-out; }
+.rim::after {
+  content: ""; position: absolute; inset: 0; padding: 1.5px; border-radius: inherit; pointer-events: none;
+  background-image: radial-gradient(var(--rim-size, 112px) circle at var(--rim-x) var(--rim-y), var(--edge-1) 0%, var(--edge-2) 30%, var(--edge-3) 64%, var(--edge-4) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: calc(var(--rim-a) * var(--rim-gain, .72));
+  --rim-x: inherit; --rim-y: inherit; --rim-a: inherit;
+}
+
+#writing {
+  z-index: 1; --rim-size: 330px; --rim-gain: 1; --rim-a: .8;
+  padding: 13px 10px 10px 14px; border-radius: 26px; cursor: text;
+  background-color: var(--field);
+  background-image: var(--grain), linear-gradient(180deg, rgb(255 255 255 / .032) 0%, transparent 24%);
+  box-shadow: inset 0 1px 0 var(--top), 0 0 0 1px var(--line), 0 2px 6px var(--drop), 0 16px 40px -6px var(--drop);
+  transition: --rim-a .24s ease-out, box-shadow .22s ease-out;
+}
+#writing:focus-within { --rim-a: 1; box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 0 0 1px color-mix(in srgb, var(--text) 24%, transparent), 0 0 34px rgb(165 205 255 / .07), 0 2px 6px var(--drop), 0 16px 40px -6px var(--drop); }
+#words { display: block; width: 100%; height: 24px; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-size: 15px; line-height: 24px; letter-spacing: .01em; resize: none; scrollbar-width: none; }
+#words::placeholder { color: color-mix(in srgb, var(--quiet) 82%, transparent); opacity: 1; }
+#writing .row { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 8px; }
+
+/* Clear capsules: a soft light from above, a hairline, and a glow under the pointer. */
+.clear, .tray button:hover:not(:disabled), .tray button[aria-expanded=true], .tray button[aria-pressed=true], .tray .main {
+  background-color: var(--clear);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--clear-top) 50%, transparent), transparent 80%);
+  box-shadow: inset 0 1px 0 var(--clear-top), inset 0 0 0 1px var(--clear-line), 0 1px 2px var(--drop);
+}
+.clear:hover, .tray button:hover:not(:disabled) {
+  background-color: var(--clear-lit);
+  background-image: radial-gradient(96px circle at var(--rim-x) var(--rim-y), var(--shine) 0%, transparent 78%), linear-gradient(180deg, color-mix(in srgb, var(--clear-top) 70%, transparent), transparent 80%);
+}
+/* Glass: a button one can see through, a band of light across it and a chrome edge. Under the pointer the band passes over
+ * once and the edge is lit where the pointer is. Only the band moves (transform) and the edge's light (opacity). */
+.glass, .tray .glass {
+  position: relative; isolation: isolate; overflow: hidden; color: var(--text); background-color: var(--glass);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--clear-top) 72%, transparent), transparent 46%, color-mix(in srgb, var(--clear-top) 16%, transparent));
+  box-shadow: inset 0 1px 0 var(--clear-top), inset 0 0 0 1px var(--clear-line), inset 0 -7px 9px -8px var(--drop), 0 1px 3px var(--drop);
+  transition: transform .09s ease-out, color .16s ease;
+}
+.glass::before, #send::before { content: ""; position: absolute; z-index: -1; inset: 0 -60%; pointer-events: none; background: linear-gradient(118deg, transparent 38%, var(--sheen) 47%, var(--sheen-lit) 50%, var(--sheen) 53%, transparent 62%); transform: translateX(-13%); opacity: .8; }
+.glass::after, #send::after {
+  content: ""; position: absolute; inset: 0; padding: 1.5px; border-radius: inherit; pointer-events: none;
+  background-image: radial-gradient(90px circle at var(--rim-x) var(--rim-y), var(--edge-1) 0%, var(--edge-2) 34%, var(--edge-3) 66%, var(--edge-4) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  --rim-x: inherit; --rim-y: inherit; opacity: .42; transition: opacity .16s ease-out;
+}
+.glass:hover:not(:disabled)::before, #send:hover:not(:disabled)::before { animation: sheen .7s cubic-bezier(.22, 1, .36, 1); }
+.glass:is(:hover, :focus-visible, [aria-expanded=true]):not(:disabled)::after, #send:hover:not(:disabled)::after { opacity: 1; }
+.glass:active:not(:disabled) { transform: scale(.97); }
+@keyframes sheen { from { transform: translateX(-46%); } }
+
+#about { display: flex; align-items: center; gap: 2px; min-width: 0; height: 30px; padding-left: 13px; border-radius: 15px; --rim-a: .35; cursor: default; animation: arrive .22s cubic-bezier(.22, 1, .36, 1); }
+#about b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#about button { display: grid; place-items: center; width: 28px; height: 28px; color: var(--quiet); border-radius: 14px; }
+#about #about-all { width: auto; padding: 0 9px; border-left: 1px solid var(--line); border-radius: 0; font-size: 12px; white-space: nowrap; margin-left: 9px; }
+#about #about-all[hidden] { display: none; }
+#about button:hover { color: var(--text); }
+#about svg { width: 14px; height: 14px; }
+@keyframes arrive { from { opacity: 0; transform: translateY(3px) scale(.97); } }
+
+/* The white disc: it sends, and stops the agent in the same place. */
+#send { position: relative; isolation: isolate; overflow: hidden; flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--disc-ink); background: var(--disc); box-shadow: inset 0 1px .5px #fff, 0 1px 2px var(--drop), 0 4px 14px var(--drop); transition: transform .14s ease, box-shadow .18s ease, opacity .16s ease; }
+#send:hover:not(:disabled) { box-shadow: inset 0 1px .5px #fff, 0 0 18px rgb(195 225 255 / .35), 0 2px 8px var(--drop); }
+#send:active:not(:disabled) { transform: scale(.94); }
+#send:disabled { opacity: 1; color: color-mix(in srgb, var(--disc-ink) 50%, #e4e4e0); }
+#send svg { width: 19px; height: 19px; }
+#send .halt, #send[data-stops=true] .go { display: none; }
+#send[data-stops=true] .halt { display: inline; fill: currentColor; stroke: none; }
+
+/* The bar: a lower tray, tucked under the field. */
+.tray { position: relative; z-index: 0; display: flex; align-items: center; justify-content: space-between; margin: 0 18px; padding: 7px 8px; border-radius: 18px; background: var(--tray); box-shadow: 0 0 0 1px var(--line), 0 10px 24px -6px var(--drop); color: var(--quiet); font-size: 12px; white-space: nowrap; transition: opacity .5s; }
+#writing:not([hidden]) ~ .tray { margin-top: -18px; padding-top: 25px; border-radius: 0 0 18px 18px; box-shadow: inset 0 26px 12px -8px rgb(0 0 0 / .32), 0 0 0 1px var(--line), 0 10px 24px -6px var(--drop); }
+.tray button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: 14px; transition: background-color .16s ease, box-shadow .16s ease, color .16s ease; }
+.tray button:hover, .tray button[aria-expanded=true], .tray .main { color: var(--text); }
+.bar button { flex: none; padding: 0 2px; gap: 3px; } /* nine of them */
+.bar .glass { padding: 0 9px 0 6px; }
+.tray:has(> #film:not([hidden])) button { padding: 0 2px; gap: 3px; } /* ten of them */
+.tray:has(> #film:not([hidden])) .glass { padding: 0 6px 0 3px; }
+.tray button svg { width: 16px; height: 16px; }
+.tray p, .tray output { padding: 0 6px; }
+#walking { color: var(--quiet); }
+
+/* What the agent is doing, at the left of the field: a dot and a word. */
+#agent { display: flex; align-items: center; gap: 8px; height: 28px; margin: 0 auto 0 -6px; padding: 0 8px; border-radius: 14px; color: var(--quiet); font-size: 12px; white-space: nowrap; transition: color .16s ease; }
+#agent:hover, #agent[aria-expanded=true] { color: var(--text); }
+#skip { flex: none; height: 28px; margin-right: auto; padding: 0 13px; border-radius: 14px; font-size: 12px; }
+#agent:has(+ #skip:not([hidden])) { margin-right: 0; }
+#agent i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .55; }
+#agent:is([data-is=listening], [data-is=working], [data-is=asking]) i { background: var(--live); opacity: 1; }
+#agent[data-is=working] i, .steps [data-is=now] i::after { animation: alive 1.500s ease-in-out infinite alternate; }
+@keyframes alive { from { opacity: .3; transform: scale(.75); } }
+
+/* The plate over the field: one line, and under it what is new or was asked for. Its bottom edge never moves. */
+#said { width: min(640px, calc(100% - 36px)); margin: 0 auto 10px; padding: 7px 15px; border-radius: 16px; background-color: var(--field); background-image: var(--grain), linear-gradient(180deg, rgb(255 255 255 / .032) 0%, transparent 40px); box-shadow: inset 0 1px 0 var(--top), 0 0 0 1px var(--line), 0 8px 24px -6px var(--drop); font-size: 12.5px; color: var(--quiet); opacity: 0; transform: translateY(5px); visibility: hidden; transition: opacity .35s ease, transform .35s cubic-bezier(.22, 1, .36, 1), visibility 0s .35s; }
+#said[data-on=true] { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
+#said p { overflow-wrap: anywhere; }
+#said .mine { display: flex; gap: 18px; justify-content: space-between; width: 100%; padding: 0; text-align: left; line-height: 20px; border-radius: 6px; }
+#said .mine span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#said .mine b { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--text); font-variant-numeric: tabular-nums; }
+#said .mine[data-quiet=true] b { color: inherit; }
+#said .theirs { padding: 3px 0 2px; color: var(--text); font-size: 13.5px; line-height: 20px; max-height: 124px; overflow: auto; white-space: pre-wrap; }
+#said .theirs[data-whole=false] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--quiet); font-size: 12.5px; }
+.theirs span { animation: word .24s ease both; }
+@keyframes word { from { opacity: 0; } }
+.steps { display: grid; gap: 2px; margin: 0; padding: 5px 0 4px; list-style: none; max-height: 40vh; overflow: auto; }
+.steps li { display: flex; align-items: center; gap: 10px; line-height: 20px; animation: word .2s ease both; }
+.steps i { position: relative; flex: none; width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--quiet); }
+.steps [data-is=now] { color: var(--text); }
+.steps [data-is=now] i { box-shadow: inset 0 0 0 1px var(--live); }
+.steps [data-is=now] i::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--live); }
+.steps [data-is=done] i { box-shadow: none; }
+.steps [data-is=done] i::after { content: ""; position: absolute; left: 4px; top: 0; width: 4px; height: 8px; border: solid var(--text); border-width: 0 1.5px 1.5px 0; transform: rotate(42deg); }
+.past { display: grid; gap: 6px; max-height: min(34vh, 260px); margin-bottom: 7px; padding-bottom: 7px; overflow: auto; border-bottom: 1px solid var(--line); }
+.past .told { color: var(--text); }
+#said a { color: var(--text); }
+.help { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 4px 0 3px; }
+.help span { flex: 1 0 100%; color: var(--text); }
+.help code { flex: 1 1 0; min-width: 180px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font: inherit; font-size: 11px; user-select: all; }
+.help button { height: 28px; padding: 0 14px; border-radius: 14px; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* The stick for the left thumb, over the field: clear glass with a knob, only where fingers are used. */
+#stick { display: none; position: absolute; z-index: 4; left: max(18px, env(safe-area-inset-left)); bottom: calc(var(--foot, 90px) + 30px); width: 116px; height: 116px; border-radius: 50%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: radial-gradient(circle at 50% 30%, var(--clear-lit), var(--glass) 70%); box-shadow: inset 0 1px 0 var(--clear-top), inset 0 0 0 1px var(--clear-line), 0 6px 20px -6px var(--drop); opacity: .8; transition: opacity .2s; }
+[data-touch=true][data-walk] #stick { display: grid; place-items: center; }
+#stick[data-held] { opacity: 1; }
+#stick i { width: 48px; height: 48px; border-radius: 50%; background: var(--disc); box-shadow: inset 0 1px .5px rgb(255 255 255 / .8), 0 2px 10px var(--drop); opacity: .86; pointer-events: none; }
+[data-touch=true] :is(#walking #go, #walking kbd) { display: none; }
+
+/* In a walk: standing, the tray holds the height and Go; walking, nothing that needs a click is left on the picture. */
+#walking { gap: 10px; }
+#walking .height { display: flex; align-items: center; margin-right: auto; }
+#walking .height button { width: 30px; padding: 0; font-size: 16px; touch-action: none; }
+#walking output { min-width: 74px; text-align: center; color: var(--text); font-variant-numeric: tabular-nums; }
+#walking #go { min-width: 96px; font-size: 14px; --glass: color-mix(in srgb, var(--text) 15%, transparent); }
+#walking #go::after { opacity: .85; }
+#walking > button { padding: 0 12px; }
+[data-walk=go] :is(#writing, .help, .past, .steps, #said:has([data-quiet=true])) { display: none; }
+#way, #shot { position: absolute; width: max-content; max-width: calc(100% - 16px); text-align: center; z-index: 4; bottom: 18px; left: 50%; transform: translateX(-50%); padding: 7px 15px; border-radius: 16px; background: color-mix(in srgb, var(--field) 82%, transparent); box-shadow: 0 0 0 1px var(--line); color: var(--quiet); font-size: 12px; pointer-events: none; transition: opacity .6s; }
+#way[data-still=true] { opacity: 0; }
+[data-walk=stand] #way { bottom: calc(var(--foot, 90px) + 158px); }
+#shot { animation: leave .8s 2.5s ease-out forwards; }
+#shot b { font-weight: 500; color: var(--text); margin-right: 6px; }
+@keyframes leave { to { opacity: 0; } }
+[data-walk=go] #foot { bottom: 56px; pointer-events: none; }
+
+@container (max-width: 790px) {
+  .tray { justify-content: space-around; }
+  .bar button, .tray:has(> #film:not([hidden])) .glass { width: 36px; padding: 0; }
+  .bar button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 500px) { .tray { margin: 0 8px; } #walking { gap: 6px; } #walking > span:first-child { position: absolute; width: 1px; overflow: hidden; clip-path: inset(50%); } #walking output { min-width: 58px; } #walking #go { min-width: 72px; } #walking kbd { display: none; } }
+@media (prefers-reduced-motion: reduce) { #agent i, .steps *, .steps *::after, .theirs span, .glass::before, #send::before, #about { animation: none !important; } .glass, .glass:active, #said { transition: none; transform: none !important; } }
+@media (prefers-contrast: more) { :root { --line: color-mix(in srgb, var(--text) 45%, transparent); --quiet: var(--text); } }
+@media (prefers-reduced-transparency: reduce) { :root { --glass: color-mix(in srgb, var(--text) 9%, var(--field)); --clear: var(--glass); } .glass::before, #send::before { display: none; } }

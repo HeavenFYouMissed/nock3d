@@ -1,0 +1,105 @@
+name: check
+# Every push to main (on Linux) and every pull request (on all three systems): installed as a person's agent does it, the tests
+# without a browser, a handful of pages and the public page (test/lists.mjs). The whole list takes long without a graphics card: started by hand.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: Which tests
+        type: choice
+        options: [whole, short]
+        default: whole
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # As a person's agent does it: into a new project, in a folder with a space in its name.
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: nock3d
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install into an empty project
+        shell: bash
+        run: |
+          (cd nock3d && npm ci)
+          mkdir "my project" && cd "my project" && npm init -y > /dev/null && npm install ../nock3d
+      - name: Check a model and draw it
+        shell: bash
+        working-directory: my project
+        run: |
+          node ../nock3d/bin/nock3d.mjs check ../nock3d/examples/tank/model.mjs
+          node ../nock3d/bin/nock3d.mjs render ../nock3d/examples/tank/model.mjs --size 960x660 --samples 4 --out pictures --seconds 600
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-${{ matrix.os }}
+          path: my project/pictures
+          if-no-files-found: ignore
+  test:
+    if: github.event_name != 'workflow_dispatch' || inputs.tests == 'short'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
+        list: [plain, pages, site]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: node test/lists.mjs ${{ matrix.list }} --test-reporter=spec --test-reporter-destination=stdout --test-reporter=spec --test-reporter-destination=tests.txt
+      - name: How many, and what was skipped and why
+        if: always()
+        shell: bash
+        run: node test/told.mjs tests.txt | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: seen-${{ matrix.os }}-${{ matrix.list }}
+          path: out/test
+          if-no-files-found: ignore
+  whole:
+    if: github.event_name == 'workflow_dispatch' && inputs.tests != 'short'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        part: [test, viewer/test]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=spec --test-reporter-destination=tests.txt ${{ matrix.part }}/*.test.mjs
+        shell: bash
+      - name: How many, and what was skipped and why
+        if: always()
+        shell: bash
+        run: node test/told.mjs tests.txt | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: seen-${{ matrix.os }}-${{ matrix.part == 'test' && 'test' || 'viewer' }}
+          path: out/test
+          if-no-files-found: ignore

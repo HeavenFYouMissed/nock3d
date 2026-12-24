@@ -1,0 +1,141 @@
+/* lit-button.css — a glossy gel pill, for the few main actions.
+ *
+ * The look is ported from the "Aqua Button (pure css)" pen by simeydotme (https://codepen.io/simeydotme/pen/MWXxKrP;
+ * public Pens on CodePen are MIT licensed; the notice is below and in THIRD_PARTY.md): the body and its band of
+ * light, the two light layers on top (the soft glow with its darkened edges, and the reflection), the shadows under it,
+ * and the hover and the press. What was changed:
+ *   · the pen's variables are named --lit-button-*; their defaults are below;
+ *   · only the paint is ported: each place keeps its own size, padding, corners, border width and font;
+ *   · the two light layers sit behind the label (z-index under an isolated button), so its ink keeps its contrast;
+ *   · the light layers' blur is a filter only when a blur is dialled (none by default);
+ *   · the transition names what moves (the place's own transitions stay theirs), with the pen's spring;
+ *   · our own states: a small grow on hover, picked (a ring inside), disabled (no light, no glow), and the three
+ *     accessibility settings (less motion, more contrast, less transparency).
+ *
+ * Copyright (c) simeydotme – https://codepen.io/simeydotme/pen/MWXxKrP
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+ * documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+ * rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+ * persons to whom the Software is furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+ * Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+ * WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+ * OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+
+:where(:root) {
+  --lit-button-hue: 221;
+  --lit-button-sat: 83%;
+  --lit-button-hue2: 259;
+  --lit-button-sat2: 64%;
+  --lit-button-gap: 30%;
+  --lit-button-offset: 45%;
+  --lit-button-blur: 0em;
+  --lit-button-size: 1;
+  --lit-button-blur-glow: none;
+  --lit-button-blur-reflection: none;
+  --lit-button-spring: linear(0, 0.21 3.6%, 0.402 7.4%, 0.568 11.3%, 0.711 15.3%, 0.772 17.3%, 0.83 19.4%, 0.882 21.5%, 0.929 23.7%, 0.97 25.9%, 1.008 28.2%, 1.04 30.6%, 1.067 33%, 1.084 34.9%, 1.099 36.9%, 1.111 38.9%, 1.12 41%, 1.127 43.2%, 1.13 45.4%, 1.132 47.7%, 1.13 50.1%, 1.124 54%, 1.111 58.5%, 1.095 62.9%, 1.044 75.5%, 1.03 79.5%, 1.019 83.2%, 1.01 87.3%, 1.004 91.3%, 1.001 95.4%, 1);
+}
+
+button.lit-button {
+  --lit-button-body: hsl(var(--lit-button-hue) var(--lit-button-sat) 90%);
+  --lit-button-band: hsl(var(--lit-button-hue2) var(--lit-button-sat2) 85%);
+  --lit-button-shadow-size: 1;
+  --lit-button-rest:
+    0 -0.5em 0.5em transparent,
+    0 0.5em 0.5em transparent,
+    0 0.25em 0.3em -0.2em hsl(var(--lit-button-hue) var(--lit-button-sat) 50% / 0.46),
+    0 0.25em 0.75em hsl(var(--lit-button-hue) calc(var(--lit-button-sat) - 10%) 40% / 0.3);
+  --lit-button-lit:
+    0 calc(var(--lit-button-shadow-size) * -0.2em) calc(var(--lit-button-shadow-size) * 0.5em) hsl(var(--lit-button-hue2) calc(var(--lit-button-sat2) * 1.2) 80% / 0.3),
+    0 calc(var(--lit-button-shadow-size) * 0.25em) calc(var(--lit-button-shadow-size) * 0.5em) hsl(var(--lit-button-hue) calc(var(--lit-button-sat) * 1.2) 80% / 0.25),
+    0 calc(var(--lit-button-shadow-size) * 0.25em) calc(var(--lit-button-shadow-size) * 0.3em) -0.2em hsl(var(--lit-button-hue) calc(var(--lit-button-sat) * 1.66) 70%),
+    0 calc(var(--lit-button-shadow-size) * 0.25em) calc(var(--lit-button-shadow-size) * 0.5em) hsl(var(--lit-button-hue) calc(var(--lit-button-sat) * 0.5) 30% / 0.2),
+    inset 0 -2px 2px rgb(255 255 255 / 0.2);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: hsl(var(--lit-button-hue) 70% 10% / 0.9);
+  border-color: transparent;
+  background-color: var(--lit-button-body);
+  background-image: linear-gradient(180deg, var(--lit-button-band) var(--lit-button-gap), transparent calc(100% - var(--lit-button-gap)));
+  background-repeat: no-repeat;
+  background-position: center var(--lit-button-offset);
+  background-size: 100% 200%;
+  box-shadow: var(--lit-button-rest);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  scale: var(--lit-button-size);
+}
+/* The two light layers, behind the label. */
+button.lit-button::before, button.lit-button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 5em;
+  z-index: -1;
+  pointer-events: none;
+}
+/* The soft glow in the body's hue, its edges darkened, its inner shadows. */
+button.lit-button::before {
+  background-image:
+    radial-gradient(ellipse, hsl(var(--lit-button-hue) 100% 90% / 0.8) 20%, transparent 50%, transparent 200%),
+    linear-gradient(90deg, hsl(0 0% 25%) -10%, transparent 30%, transparent 70%, hsl(0 0% 25%) 110%);
+  box-shadow:
+    inset 0 0.25em 0.75em hsl(0 0% 0% / 0.8),
+    inset 0 -0.05em 0.2em rgb(255 255 255 / 0.4),
+    inset 0 -1px 3px hsl(var(--lit-button-hue) 80% 50% / 0.75);
+  background-blend-mode: overlay;
+  background-repeat: no-repeat;
+  background-size: 200% 80%, cover;
+  background-position: center 220%;
+  mix-blend-mode: overlay;
+  filter: var(--lit-button-blur-glow);
+}
+/* The reflection across the top, in the second hue. */
+button.lit-button::after {
+  inset: 0.075em 0.75em 1.4em;
+  background: linear-gradient(180deg, hsl(var(--lit-button-hue2) 100% 90% / 0.9), hsl(var(--lit-button-hue2) calc(var(--lit-button-sat2) * 0.7) 50% / 0.75) 40%, transparent 80%);
+  mix-blend-mode: screen;
+  filter: var(--lit-button-blur-reflection);
+}
+/* A place that does not carry its own transition list gets this one. */
+:where(button.lit-button) { transition: scale 0.75s var(--lit-button-spring), box-shadow 0.75s var(--lit-button-spring), background-position 0.75s var(--lit-button-spring); }
+
+button.lit-button:hover:not(:disabled), button.lit-button:focus-visible:not(:disabled) {
+  box-shadow: var(--lit-button-lit);
+  background-position: center calc(var(--lit-button-offset) - 0.75em);
+}
+button.lit-button:hover:not(:disabled) { scale: calc(var(--lit-button-size) * 1.03); }
+button.lit-button:active:not(:disabled), button.lit-button[data-down='true']:not(:disabled) {
+  --lit-button-shadow-size: 0.75;
+  box-shadow: var(--lit-button-lit);
+  background-position: center calc(var(--lit-button-offset) - 0.75em);
+  scale: calc(var(--lit-button-size) * 0.97);
+  translate: 0 1.5%;
+}
+/* Picked (a question asked, a stage view chosen): a ring inside, in a deep shade of the body. */
+button.lit-button[data-picked='true'], button.lit-button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px hsl(var(--lit-button-hue) var(--lit-button-sat) 32% / 0.6), var(--lit-button-rest);
+}
+button.lit-button:disabled { box-shadow: none; }
+button.lit-button:disabled::after { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  button.lit-button, button.lit-button:hover:not(:disabled), button.lit-button:active:not(:disabled), button.lit-button[data-down='true']:not(:disabled) {
+    scale: var(--lit-button-size); translate: none;
+  }
+}
+@media (prefers-contrast: more) {
+  button.lit-button { border-color: hsl(var(--lit-button-hue) 70% 10%); }
+  button.lit-button::after { opacity: 0.3; }
+  button.lit-button, button.lit-button:hover:not(:disabled) { box-shadow: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  button.lit-button, button.lit-button:hover:not(:disabled) { box-shadow: inset 0 -2px 2px rgb(255 255 255 / 0.2); }
+}

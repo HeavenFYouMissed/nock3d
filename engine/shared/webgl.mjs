@@ -1,0 +1,1 @@
+export const noWebGL = 'This browser could not start 3D drawing (WebGL 2). Turn on graphics acceleration in your browser settings and restart the browser, or try a recent Chrome or Edge on another computer.'

@@ -1,0 +1,44 @@
+{
+  "name": "nock3d",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An open source 3D engine for AI coding agents: say what you want and get game assets, 3D models and whole 3D worlds.",
+  "keywords": ["3d", "three.js", "webgl", "agent", "claude", "codex", "gltf", "procedural"],
+  "homepage": "https://github.com/HeavenFYouMissed/nock3d#readme",
+  "bugs": "https://github.com/HeavenFYouMissed/nock3d/issues",
+  "license": "Apache-2.0",
+  "repository": { "type": "git", "url": "git+https://github.com/HeavenFYouMissed/nock3d.git" },
+  "type": "module",
+  "engines": { "node": "^22.15.0 || >=24" },
+  "bin": { "nock3d": "bin/nock3d.mjs" },
+  "main": "dist/nock3d.js",
+  "types": "types/index.d.ts",
+  "exports": {
+    ".": { "types": "./types/index.d.ts", "default": "./dist/nock3d.js" },
+    "./check": { "types": "./types/check.d.ts", "default": "./dist/check.mjs" },
+    "./ways": "./helpers/ways.mjs",
+    "./sizes": "./helpers/sizes.mjs",
+    "./people": "./helpers/people.mjs",
+    "./rooms": "./helpers/rooms.mjs",
+    "./letters": "./helpers/letters.mjs",
+    "./nature": "./helpers/nature.mjs",
+    "./drive": "./helpers/drive.mjs",
+    "./impact": "./helpers/impact.mjs",
+    "./car": "./examples/solvane/stages.mjs",
+    "./viewer": "./viewer/serve.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": ["bin", "dist", "engine", "examples", "guide", "helpers", "skills", "tools", "types", "viewer", "NOTICE", "THIRD_PARTY.md", "SECURITY.md", "CONTRIBUTING.md"],
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "prepare": "node tools/build.mjs",
+    "test": "node tools/build.mjs && node --test --test-concurrency=1 test/*.test.mjs viewer/test/*.test.mjs"
+  },
+  "dependencies": {
+    "three": "^0.186.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

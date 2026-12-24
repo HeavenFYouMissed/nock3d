@@ -1,0 +1,11 @@
+# The same bytes on every system: tests and tools read these files as they lie here.
+* text=auto eol=lf
+*.glb binary
+*.otf binary
+*.ttf binary
+*.gz binary
+*.wasm binary
+*.jpg binary
+*.png binary
+*.webp binary
+*.mp4 binary

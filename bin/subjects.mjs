@@ -1,0 +1,56 @@
+// Exact matches take precedence over the long guide's partial heading search.
+export const subjects = {
+  materials: 'material colour colours color colors paint wear finish finishes texture textures metal wood glass palette',
+  painting: 'highlight highlights shading values value scrub brush tone tones',
+  placing: 'place placement position layout spacing alignment align row rows repeat ring rings around mirror mirrors group groups joint joints gap gaps fitting',
+  proportion: 'proportions size sizes scale silhouette silhouettes outline mass dimensions',
+  cars: 'car sportscar roadster coupe',
+  vehicles: 'vehicle truck van tank tanks train trains plane aircraft boat boats ship ships wheels',
+  machines: 'machine machinery mechanism mechanisms engine shaft bearings',
+  buildings: 'building house houses architecture roof roofs walls windows doors stairs',
+  rooms: 'room interior interiors inside',
+  people: 'person character characters figure figures human humans crowd poses',
+  acting: 'act actor actors acts direct directing blocking gesture gestures reaction reactions rig rigging',
+  walking: 'walk walks gait stroll swagger sit sits sitting seat stand standing rising posture',
+  manner: 'manners glance glances glancing attitude personality confident sure proud guilty shy tired absent performance performances',
+  nature: 'tree trees water ground rocks rock terrain landscape forest garden pine pines fir bark moss boulder boulders cliff cliffs woods bush grass',
+  towns: 'town city cities street streets harbour harbor village scenes speed',
+  light: 'lighting lights shadow shadows lamp lamps glow night',
+  motion: 'move movement animation animate spin loops rolling',
+  signs: 'sign text lettering letters words boards board labels',
+  shots: 'shot camera cameras composition compose filming video lens framing',
+  animals: 'animal birds bird fish insects',
+  plants: 'plant leaves flower flowers',
+  food: 'bread fruit cooking',
+  containers: 'container bottle bottles jars packaging',
+  furniture: 'chair chairs table tables',
+  clothing: 'clothes fabric garments',
+  tools: 'tool hammer pliers',
+  instruments: 'instrument music musical drums strings',
+  gauges: 'gauge sensor sensors measurement measuring',
+  linkages: 'linkage levers lever cams cam cranks crank folding',
+  driving: 'drive driver drift skid swerve chase suspension tyre tyres tire tires',
+  impact: 'impacts crash blast explosion explode burst shatter break breaking debris meteor asteroid crater',
+  gears: 'gear belts belt chain chains sprocket sprockets tracks clutches ratchets',
+  fluids: 'fluid pumps pump valves valve flow siphons',
+  electricity: 'electric circuits circuit magnets coils motors',
+  chemistry: 'molecules molecule mixtures atoms',
+  physics: 'forces force balance waves torque',
+  optics: 'lenses prism prisms rays reflection refraction',
+  space: 'planets planet orbits orbit',
+  earth: 'landforms layers weather geology',
+  cells: 'cell biology anatomy',
+  structures: 'structure bridges bridge frames towers',
+  cutaways: 'cutaway sections exploded',
+  'build-up': 'buildup assemble assembly construction hinge unroll',
+  maps: 'map routes route',
+  charts: 'chart graphs data',
+  lessons: 'lesson steps teaching',
+  looking: 'look review checking judge critique faults fixes troubleshooting'
+}
+
+export const subjectLine = 'Subjects  ' + Object.keys(subjects).join(', ')
+export const byWord = new Map()
+for (const [subject, words] of Object.entries(subjects)) {
+  for (const word of [subject, ...words.split(' ')]) byWord.set(word, subject)
+}

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+out/
+*.selection.json
+.DS_Store
+_not-used/
+.nock3d-modules

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A 3D model in your own agent</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="page.css">
+<script type="importmap">{ "imports": { "nock3d": "/dist/nock3d.js", "nock3d/check": "/dist/nock3d.js" } }</script>
+<body>
+  <div id="desktop" aria-hidden="true"></div>
+  <div id="stage"></div>
+  <p id="caption" aria-live="polite"></p>
+  <form id="bar" class="glass">
+    <input id="words" autocomplete="off" spellcheck="false" aria-label="What shall it show?" placeholder="Show me how …">
+    <button id="go" class="chrome">Show me</button>
+  </form>
+  <nav id="examples" aria-label="Examples">
+    <button data-answer="engine">A radial engine</button>
+    <button data-answer="watch">Inside a watch</button>
+    <button data-answer="jet">Inside a jet engine</button>
+  </nav>
+  <button id="close" class="glass" hidden>Close <kbd>esc</kbd></button>
+</body>
+<script type="module" src="page.mjs"></script>
+</html>

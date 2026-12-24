@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" data-ground="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="key" content="">
+<title>Nock3D</title>
+<meta name="theme-color" content="#101215">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111114'/%3E%3Ccircle cx='32' cy='28' r='12' fill='%23a5d7ff'/%3E%3Cellipse cx='32' cy='49' rx='20' ry='5' fill='none' stroke='%23ededeb' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/composer.css">
+</head>
+<body>
+<div id="beside" class="photo" hidden></div>
+<main id="stage">
+  <div id="behind" class="photo" hidden></div>
+  <div id="model"></div>
+  <div id="surface" tabindex="0" role="application" aria-label="The model. Drag to turn it, scroll to zoom, press a part to choose it, double-click to look at it closely. Arrow keys turn, plus and minus zoom."></div>
+  <canvas id="glow"></canvas>
+  <canvas id="outline"></canvas>
+  <div id="tag" hidden></div>
+  <div id="hint" aria-hidden="true" hidden></div>
+  <i id="dot" aria-hidden="true"></i>
+  <div id="stick" aria-hidden="true"><i></i></div>
+  <button id="begin" hidden>Tell your agent what you want to build</button>
+  <div id="waiting"><p>Waiting for the first part</p></div>
+
+  <header class="chrome">
+    <span class="mark">Nock3D</span>
+    <h1 id="title"></h1>
+    <p id="state" role="status"></p>
+  </header>
+  <button id="full" class="glass" aria-pressed="false" aria-keyshortcuts="V" aria-label="Full screen" title="Full screen (V)"><svg viewBox="0 0 20 20"><path d="M3.500 7.500v-4h4M12.500 3.500h4v4M16.500 12.500v4h-4M7.500 16.500h-4v-4"/></svg></button>
+  <button id="gear" class="glass" data-menu="settings" aria-expanded="false" aria-controls="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.500"/><path d="M8.600 2.500h2.800l.4 2 1.300.7 1.900-.7 1.400 2.400-1.500 1.300v1.600l1.500 1.300-1.400 2.400-1.900-.7-1.300.7-.4 2H8.600l-.4-2-1.300-.7-1.900.7-1.400-2.400 1.500-1.300V8.200L3.600 6.900 5 4.500l1.900.7 1.300-.7z"/></svg></button>
+  <div id="settings" class="menu" role="group" aria-label="Settings" hidden>
+    <label>Moving speed <input type="range" id="pace" min="-2" max="2" step="0.02" value="0"></label>
+    <label>Width of view <output id="width-now"></output><input type="range" id="width" min="80" max="120" step="1" value="120"></label>
+  </div>
+  <p id="trouble" role="alert" hidden><b>The last save has a mistake, so this is the one before it.</b> <span></span></p>
+
+  <details id="notes" hidden><summary></summary><ul></ul></details>
+
+  <div id="views" class="menu" role="group" aria-label="Views" hidden>
+    <button data-view="whole">Whole model <kbd>0</kbd></button>
+    <button data-view="front">Front <kbd>1</kbd></button>
+    <button data-view="right">Right side <kbd>2</kbd></button>
+    <button data-view="back">Back <kbd>3</kbd></button>
+    <button data-view="left">Left side <kbd>4</kbd></button>
+    <button data-view="top">From above <kbd>5</kbd></button>
+  </div>
+  <div id="photo" class="menu wide" role="group" aria-label="Photo" hidden>
+    <button id="choose">Choose a photo</button>
+    <input id="file" type="file" accept="image/*" hidden>
+    <p class="note">Or drop one anywhere. It stays on this computer.</p>
+    <div id="placing" hidden>
+      <div class="pair" role="radiogroup" aria-label="Where"><button role="radio" data-place="behind">Behind</button><button role="radio" data-place="beside">Beside</button></div>
+      <label>Photo strength <input type="range" id="opacity" min="0.05" max="1" step="0.01"></label>
+      <label id="through-row">See through model <input type="range" id="through" min="0" max="0.9" step="0.01"></label>
+      <label>Size <input type="range" id="size" min="0.1" max="4" step="0.01"></label>
+      <label>Across <input type="range" id="x" min="-1" max="1" step="0.005"></label>
+      <label>Up and down <input type="range" id="y" min="-1" max="1" step="0.005"></label>
+      <button id="grab" aria-pressed="false">Move it with the mouse</button>
+      <div class="pair"><button id="centre">Centre it</button><button id="remove">Remove</button></div>
+    </div>
+  </div>
+  <div id="look" class="menu" role="group" aria-label="Look" hidden>
+    <div class="pair" role="radiogroup" aria-label="Background"><button role="radio" data-ground="dark">Dark</button><button role="radio" data-ground="light">Light</button><button role="radio" data-ground="studio">Studio</button></div>
+    <div class="pair" role="radiogroup" aria-label="Drawn in"><button role="radio" data-sketch="false">Colour</button><button role="radio" data-sketch="true">Lines</button></div>
+  </div>
+  <div id="open" class="menu wide" role="group" aria-label="Open up" hidden>
+    <label>Cut <input type="range" id="cut" min="0" max="1" step="0.002" value="0"></label>
+    <div class="pair" role="radiogroup" aria-label="Cut from"><button role="radio" data-side="front">Front</button><button role="radio" data-side="side">Side</button><button role="radio" data-side="top">Top</button></div>
+    <label>Pull apart <input type="range" id="apart" min="0" max="1" step="0.005" value="0"></label>
+    <button id="shut">Close it again</button>
+  </div>
+  <div id="save" class="menu" role="group" aria-label="Save" hidden>
+    <button id="picture">Picture (PNG)</button>
+    <button id="glb">3D file (GLB)</button>
+  </div>
+
+  <div id="shots" class="menu" role="group" aria-label="Film" hidden></div>
+  <p id="shot"><b></b> <kbd>Esc</kbd> to stop</p>
+  <p id="way" hidden><span id="way-touch" hidden>Left thumb walks, to the edge runs, two quick taps jump. The other thumb looks about.</span><span id="way-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span id="way-walk">walk, <kbd>Shift</kbd> runs, <kbd>Space</kbd> jumps, <kbd>F</kbd> floats</span><span id="way-float" hidden>float, <kbd>Space</kbd> up, <kbd>C</kbd> down, <kbd>Shift</kbd> faster, wheel: speed, <kbd>F</kbd> comes down</span><span id="way-scene" hidden>, <kbd>P</kbd> plays the scene</span><span id="way-playing" hidden>, <kbd>P</kbd> pauses it, <kbd>O</kbd> from the start, <kbd>X</kbd> ends it</span>, click what you want changed, <kbd>Esc</kbd> to stop</span></p>
+  <section id="foot" aria-label="Your agent and the viewer">
+    <div id="said" data-on="false"></div>
+    <div id="writing" class="rim" hidden>
+      <textarea id="words" rows="1" maxlength="4000" aria-label="Message to your agent"></textarea>
+      <div class="row">
+        <button id="agent" title="What was said, and the steps" hidden><i></i><span></span></button>
+        <button id="skip" class="glass" hidden>Skip</button>
+        <span id="about" class="clear rim" hidden><b></b><button id="about-all" hidden></button><button id="about-off" aria-label="The whole model instead" title="The whole model instead"><svg viewBox="0 0 20 20"><path d="m6 6 8 8M14 6l-8 8"/></svg></button></span>
+        <button id="send" disabled><svg viewBox="0 0 20 20"><path class="go" d="M10 15.500V4.500M5.500 9 10 4.500 14.500 9"/><rect class="halt" x="6" y="6" width="8" height="8" rx="1.500"/></svg></button>
+      </div>
+    </div>
+    <nav class="bar tray" aria-label="Viewer">
+      <button data-menu="views" aria-expanded="false" aria-controls="views"><svg viewBox="0 0 20 20"><path d="M10 2.5 17 6v8l-7 3.5L3 14V6zM3 6l7 3.5L17 6M10 9.5V17.5"/></svg><span>Views</span></button>
+      <button id="motion" aria-keyshortcuts="Space" title="Space"><svg viewBox="0 0 20 20"><path class="pause" d="M7 4.5v11M13 4.5v11"/><path class="play" d="M6.5 4v12l9.5-6z"/></svg><span>Pause</span></button>
+      <button data-menu="photo" aria-expanded="false" aria-controls="photo"><svg viewBox="0 0 20 20"><path d="M3 4.5h14v11H3zM3 13l4-4 3.5 3.5L13 10l4 4"/><circle cx="13" cy="7.5" r="1"/></svg><span>Photo</span></button>
+      <button data-menu="look" aria-expanded="false" aria-controls="look"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path class="fill" d="M10 3a7 7 0 0 1 0 14z"/></svg><span>Look</span></button>
+      <button data-menu="open" aria-expanded="false" aria-controls="open"><svg viewBox="0 0 20 20"><path d="M8 3.5H3.5v13H8M12 3.5h4.5v13H12M10 2v16"/></svg><span>Open up</span></button>
+      <button id="replay" aria-keyshortcuts="R" title="R"><svg viewBox="0 0 20 20"><path d="M4 10a6 6 0 1 0 2-4.5M6 2.5v3.5h3.5M9 7.5v5l3.800-2.5z"/></svg><span>Watch it build</span></button>
+      <button id="film" data-menu="shots" aria-expanded="false" aria-controls="shots" hidden><svg viewBox="0 0 20 20"><path d="M3 6h9.500v8H3zM12.500 9 17 6.500v7L12.500 11"/></svg><span>Film</span></button>
+      <button data-menu="save" aria-expanded="false" aria-controls="save"><svg viewBox="0 0 20 20"><path d="M10 3v9.5M6 9l4 4 4-4M4 16.5h12"/></svg><span>Save</span></button>
+      <button id="float" class="glass" aria-keyshortcuts="F" title="F"><svg viewBox="0 0 20 20"><path d="M10 13.500V3M6 7l4-4 4 4M4.500 17c1.800-1.300 3.700-1.300 5.500 0s3.700 1.300 5.500 0"/></svg><span>Float</span></button>
+      <button id="walk" class="main glass" aria-keyshortcuts="W" title="W"><svg viewBox="0 0 20 20"><circle cx="10.5" cy="3.5" r="1.5"/><path d="M10 7v5l-3 5M10 12l3 5M6.5 10 10 7l3.5 2.5"/></svg><span>Walk inside</span></button>
+    </nav>
+    <div id="replaying" class="tray" role="group" aria-label="Watch it build" hidden>
+      <button id="run" class="glass" aria-label="Play"><svg viewBox="0 0 20 20"><path class="pause" d="M7 4.5v11M13 4.5v11"/><path class="play" d="M6.5 4v12l9.5-6z"/></svg></button>
+      <input type="range" id="moment" min="0" max="20" step="0.01" value="0" aria-label="Moment of the build">
+      <output id="save-no"></output>
+      <button id="replay-close" class="glass">Close <kbd>Esc</kbd></button>
+    </div>
+    <div id="walking" class="tray" role="group" aria-label="Walk inside" hidden>
+      <span>Your height</span>
+      <span class="height"><button id="lower" class="glass" aria-label="Smaller">&minus;</button><output id="tall"></output><button id="higher" class="glass" aria-label="Taller">+</button></span>
+      <button id="soar" class="glass" title="F">Float</button>
+      <button id="scene-again" class="glass" title="O" hidden>From the start</button>
+      <button id="scene-stop" class="glass" title="X" hidden>Stop</button>
+      <button id="scene" class="glass" title="P" hidden>Play the scene</button>
+      <button id="go" class="main glass" title="Enter">Go</button>
+      <button id="leave" class="glass">Done <kbd>Esc</kbd></button>
+    </div>
+  </section>
+  <div id="drop" hidden><p>Drop the photo here</p></div>
+</main>
+<script type="module" src="/app.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+/* The page round the viewer's room. Everything of the room itself is the viewer's (style.css, composer.css). */
+#still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .7s ease; pointer-events: none; }
+[data-shown] #still { opacity: 0; }
+[data-flat] #still { opacity: 1; }
+[data-flat] :is(#model, #surface, #begin, #stick, #full, #gear, #wishes, #walking, .bar) { display: none !important; }
+#waiting { display: none !important; }
+#coming { position: absolute; z-index: 4; left: 50%; bottom: calc(var(--foot, 0px) + 26px); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 6px 14px; border-radius: 14px; text-align: center; font-size: 12px; color: var(--quiet); background: color-mix(in srgb, var(--field) 82%, transparent); box-shadow: 0 0 0 1px var(--line); font-variant-numeric: tabular-nums; }
+
+#door { position: absolute; z-index: 5; top: 10px; left: 18px; right: 98px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: var(--soft); pointer-events: none; transition: opacity .25s; }
+#door b { font-weight: 600; color: var(--ink); letter-spacing: -.01em; }
+#door p { max-width: 90ch; margin-right: auto; }
+#door :is(a, button) { display: inline-flex; align-items: center; height: 32px; padding: 0 13px; border-radius: 16px; color: var(--text); text-decoration: none; font-size: 12px; pointer-events: auto; white-space: nowrap; }
+#door a:focus-visible { outline: 2px solid var(--accent); }
+#door nav { display: flex; gap: 8px; }
+[data-walk=go] #door { opacity: 0; }
+[data-walk=go] #door * { pointer-events: none; }
+header.chrome { display: none; }
+
+#send { width: auto; height: 34px; padding: 0 17px; border-radius: 17px; color: var(--text); font-size: 13px; --disc: color-mix(in srgb, var(--text) 13%, transparent); box-shadow: inset 0 1px 0 var(--clear-top), inset 0 0 0 1px var(--clear-line), 0 1px 3px var(--drop); }
+#send::after { opacity: .85; }
+#writing .row { margin-top: 6px; }
+[data-page=room] :is(#walking, .bar) { display: none !important; }
+#wishes { justify-content: flex-start; gap: 8px; flex-wrap: wrap; }
+#wishes button { padding: 0 13px; }
+#wishes button[aria-pressed=true] { color: var(--live); }
+#set-out { margin-left: auto; }
+[data-touch=true]:not([data-watch]) #set-out { display: none !important; }
+[data-walk=go] #wishes { display: none; }
+#said p.mine { display: flex; }
+#said .glass { height: 26px; margin: 4px 0 3px; padding: 0 12px; border-radius: 13px; font-size: 12px; }
+#said .does { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+#said .does .steps { flex: 1 0 100%; }
+#said .steps[hidden] { display: none; }
+#said pre { margin: 6px 0 4px; max-height: 34vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 11.500px; line-height: 17px; color: var(--text); user-select: text; }
+#said .steps { display: grid; grid-template-columns: repeat(3, 1fr); } /* low: what grows stands behind it */
+/* Only for looking: what makes files or needs the viewer's own server is not here. */
+.bar :is([data-menu=photo], [data-menu=save], #replay), #settings #none { display: none; }
+[data-page=hall] #writing { display: none; }
+[data-page=hall] #writing ~ .tray { margin-top: 0; padding-top: 7px; border-radius: 18px; box-shadow: 0 0 0 1px var(--line), 0 10px 24px -6px var(--drop); }
+:root:not([data-shown]) #model { opacity: 0; } /* while it is built, only the still */
+:root:not([data-shown]) :is(.bar, #walking, #full, #gear) { visibility: hidden; } /* nothing that does not work yet */
+
+@media (max-width: 640px) {
+  #door { top: 10px; left: 12px; right: 92px; }
+  #door p { order: 3; flex: 1 0 calc(100% + 80px); font-size: 12px; line-height: 17px; }
+  #door :is(a, button) { height: 30px; padding: 0 11px; }
+  [data-page=hall] #door p { display: none; }
+  #wishes { justify-content: center; }
+  #wishes > span { flex: 1 0 100%; text-align: center; }
+  #set-out { margin-left: 0; }
+  #said .does .steps { flex: 1; } /* only what is being built now: the picture needs the room */
+  #said .steps { grid-template-columns: 1fr; }
+  #said .steps li:not([data-is=now]) { display: none; }
+  #said .mine { flex-wrap: wrap; gap: 0 14px; }
+  #said .mine b { flex: 1 0 100%; max-width: 100%; white-space: normal; }
+  #said .mine b:empty { display: none; }
+  body:has(#said[data-on=true]) #way { display: none; }
+}
