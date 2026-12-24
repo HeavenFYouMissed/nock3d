@@ -14,9 +14,17 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 /** A page of the hidden browser: { ask(code) → what it gives, close() }. */
 export async function openPage (url, { width = 1400, height = 900 } = {}) {
   const browser = await startBrowser(url, { width, height })
-  const say = browser.page
+  return pageOf(browser, browser.page)
+}
+function pageOf (browser, say) {
   const page = {
     say,
+    /** Another tab of the same browser: a page like this one, closed with it. */
+    async tab (url) {
+      const { targetId } = await browser.say('Target.createTarget', { url })
+      const { sessionId } = await browser.say('Target.attachToTarget', { targetId, flatten: true })
+      return pageOf(browser, (method, params) => browser.say(method, params, sessionId))
+    },
     software: browser.software, // drawn without a graphics card: seconds for one picture
     async ask (code) {
       const { result, exceptionDetails } = await say('Runtime.evaluate', { expression: `(async () => {${code}})()`, awaitPromise: true, returnByValue: true })

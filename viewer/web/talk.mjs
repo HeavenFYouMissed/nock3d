@@ -9,6 +9,7 @@ const READ = 60 // ms more for every character of it
 const LINGER = 10 * 60_000 // ms its quiet line stays after that
 const ALONE = 20_000 // ms without an agent before that is said, once there was one
 const FADE = 24, FADED = 900 // ms from word to word as an answer comes, and at most for all of it
+const ANSWERS = 60_000 // ms the viewer has to answer before that is said
 const OPEN = ['sent', 'had', 'working']
 const make = (tag, props, ...inside) => { const node = Object.assign(document.createElement(tag), props); node.append(...inside); return node }
 
@@ -80,7 +81,7 @@ export function createTalk ({ about, view, picture, onWriting, onEnd, onUp, onNo
       mine.id = (await out('/talk', message)).id
       orNothing(onSent)
     } catch (error) {
-      trouble = { text, sent: message.sent, why: error instanceof TypeError ? 'the viewer has stopped. Start it again, then send.' : error.message }
+      trouble = { text, sent: message.sent, why: error instanceof TypeError ? 'the viewer has stopped. Start it again, then send.' : error.name === 'TimeoutError' ? 'the viewer does not answer. Send it once more; if many tabs of it are open, close some first.' : error.message }
       mine = null
       if (!field.value) field.value = text
     }
@@ -90,7 +91,7 @@ export function createTalk ({ about, view, picture, onWriting, onEnd, onUp, onNo
     try { await out('/talk/stop', {}) } catch (error) { trouble = { why: error.message }; draw() }
   }
   async function out (address, message) {
-    const go = () => fetch(address, { method: 'POST', headers: { 'content-type': 'application/json', 'x-nock3d-key': key }, body: JSON.stringify(message) })
+    const go = () => fetch(address, { method: 'POST', headers: { 'content-type': 'application/json', 'x-nock3d-key': key }, body: JSON.stringify(message), signal: AbortSignal.timeout(ANSWERS) })
     let answer = await go()
     // The viewer was started again under this page: it has a new key.
     if (answer.status === 403) { key = new DOMParser().parseFromString(await (await fetch('/')).text(), 'text/html').querySelector('meta[name=key]')?.content || ''; answer = await go() }

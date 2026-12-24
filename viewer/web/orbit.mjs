@@ -46,6 +46,7 @@ export function createOrbit (surface, { wake, reduced, onHand, onPick, onTap }) 
   let most = Infinity // how far out a hand may go, where there is an end to what lies round the model
   let floor = null // the height of the ground in the model, if it has one: nobody looks at it from below
   let hills = null // (x, z) → how high it is out there, round the model
+  let hand = { out: Infinity, near: null, over: null } // what a page asks of a hand (setHand)
   let touched = false
   let enabled = true
   const drift = { yaw: 0, tilt: 0 } // what is left of a flick
@@ -55,7 +56,7 @@ export function createOrbit (surface, { wake, reduced, onHand, onPick, onTap }) 
     // The eye a little over the ground, however low or deep the middle of the view is.
     const over = low => Math.asin(Math.min(0.9, Math.max(-1, (low + Math.min(size, distance) * 0.02 - view.target[1]) / distance)))
     let tilt = Math.max(TILT[0], floor === null ? TILT[0] : over(floor), view.tilt)
-    if (hills) for (let n = 0; n < 2; n++) { const out = distance * Math.cos(tilt); tilt = Math.max(tilt, over(hills(view.target[0] + Math.sin(view.yaw) * out, view.target[2] + Math.cos(view.yaw) * out))) }
+    for (const high of [hills, hand.over]) if (high) for (let n = 0; n < 2; n++) { const out = distance * Math.cos(tilt); tilt = Math.max(tilt, over(high(view.target[0] + Math.sin(view.yaw) * out, view.target[2] + Math.cos(view.yaw) * out))) }
     return { ...view, tilt: Math.min(TILT[1], tilt), distance }
   }
   const set = view => { now = clampAll({ ...now, ...view }); wake() }
@@ -77,7 +78,10 @@ export function createOrbit (surface, { wake, reduced, onHand, onPick, onTap }) 
     const right = [cy, 0, -sy], up = [-sy * st, ct, -cy * st]
     set({ target: now.target.map((v, k) => v + (-dx * right[k] + dy * up[k]) * scale) })
   }
-  const zoom = by => set({ distance: now.distance * by })
+  function zoom (by) {
+    const to = now.distance * by
+    set({ distance: by < 1 ? Math.max(to, Math.min(now.distance, hand.near?.(now) ?? 0)) : Math.min(to, Math.max(now.distance, size * hand.out)) })
+  }
 
   // ---- the hand ---------------------------------------------------------------------------------------------------
   const fingers = new Map()
@@ -138,6 +142,8 @@ export function createOrbit (surface, { wake, reduced, onHand, onPick, onTap }) 
     setRound (far, heights) { most = far; hills = heights },
     /** The ground's height, or null. */
     setFloor (value) { floor = value },
+    /** What a page asks of a hand: `out`, how many sizes away it may go; `near(view)`, how close it may come; `over(x, z)`, how high things stand there, for an eye that goes over them. */
+    setHand (asked) { hand = { ...hand, ...asked } },
     letGo () { touched = false },
     goTo,
     jump (view) { going = null; set(view) },

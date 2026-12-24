@@ -43,6 +43,15 @@ test('closed as it should be, it leaves nothing either, and no port was open', {
   await assert.rejects(one.say('Target.getTargets'), /has closed/)
 })
 
+test('a helper of the browser that writes once more after its end leaves no folder either', { skip, timeout: 40000 }, async () => {
+  const one = await startBrowser('about:blank')
+  await one.close()
+  fs.mkdirSync(one.profile, { recursive: true })
+  fs.writeFileSync(path.join(one.profile, 'late'), '')
+  for (let n = 0; n < 60 && fs.existsSync(one.profile); n++) await wait(100)
+  assert.ok(!fs.existsSync(one.profile), 'its folder is still there')
+})
+
 test('no browser there: render says so and ends at once', () => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'nock3d-none-')), file = path.join(folder, 'model.json')
   fs.writeFileSync(file, JSON.stringify({ title: 'Ball', parts: [{ name: 'Ball', shape: 'sphere', radius: 1 }] }))

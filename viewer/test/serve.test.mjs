@@ -85,6 +85,7 @@ test('a save is told to the page; a broken one keeps the last good model and say
   fs.writeFileSync(file, good(box('A', 0), box('B', 2)))
   await until(() => /event: model\ndata: .*"version":2/.test(told), 'the second version')
   assert.equal(viewer.status().parts, 2)
+  await until(() => /event: reading\ndata: true\n[^]*"version":2[^]*event: reading\ndata: false/.test(told), 'while it is read the page is told so, and that it is over')
 
   fs.writeFileSync(file, 'export default {\n  parts: [ { name: "A", \n}\n')
   await until(() => viewer.status().error, 'an error')

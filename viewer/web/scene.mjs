@@ -20,7 +20,7 @@ const DISC = new Float32Array(Array.from({ length: 64 }, (_, n) => [0, 0, 0, ...
 const counted = name => typeof name === 'string' && /^(item|part|piece|shape|group|object)?[\s_-]*\d+$/i.test(name)
 const lastBeat = model => { let last = 0; const walk = list => { for (const node of list || []) { if (node.appear > last) last = node.appear; walk(node.group || node.parts) } }; walk(model.parts); walk(model.objects); if (model.cut?.appear > last) last = model.cut.appear; if (model.board?.appear > last) last = model.board.appear; return last }
 
-export function createScene (host, { pose, onFault, onDrawn, inHand, reduced }) {
+export function createScene (host, { pose, onFault, onDrawn, inHand, yields, reduced }) {
   const mountFigure = engine.mountFigure || window.mountFigure
   if (!mountFigure) throw new Error('The 3D engine did not load.')
   let figure = null
@@ -146,7 +146,7 @@ export function createScene (host, { pose, onFault, onDrawn, inHand, reduced }) 
     host.append(box)
     let next
     try {
-      next = mountFigure(box, dressed(named), { radius, look: sketch ? 'blueprint' : 'colour', place: 'centre', card: false, labels: false, pointer: false, damping: false, beat: -1, films: { url: name => Object.hasOwn(films, name) ? films[name] : null }, ...(limits ? { limits } : {}), log: () => {}, onFault, sparing: true, ...(reduced() ? { reducedMotion: true } : {}) })
+      next = mountFigure(box, dressed(named), { radius, look: sketch ? 'blueprint' : 'colour', place: 'centre', card: false, labels: false, pointer: false, damping: false, beat: -1, films: { url: name => Object.hasOwn(films, name) ? films[name] : null }, ...(limits ? { limits } : {}), log: () => {}, onFault, sparing: true, yields, ...(reduced() ? { reducedMotion: true } : {}) })
     } catch (error) { box.remove(); throw error }
     const old = { figure, holder }
     figure = next; holder = box; model = named
@@ -463,6 +463,8 @@ export function createScene (host, { pose, onFault, onDrawn, inHand, reduced }) 
     get drawing () { return Boolean(figure && (!pictured || figure.revealState().revealing)) },
     get pictured () { return pictured },
     redraw () { lookOver(); figure?.redraw() },
+    /** Another picture now would only wait behind the one before (engine no-card.mjs). */
+    get behind () { return Boolean(figure?.behind()) },
     /** The same for the frame loop: a moving model has often drawn itself in this frame already. → whether it drew now. */
     refresh () {
       if (drawnIn === document.timeline.currentTime) return false

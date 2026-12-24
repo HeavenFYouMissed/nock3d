@@ -3,8 +3,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { engine } from './hidden.mjs'
 
-const { buildFigure, carryPace, createCaches, createLook, diffFigures, flowPhase, Matrix4, motionPose, parseFigure, Vector3, withIds } = await engine(`
+const { buildFigure, carryPace, createCaches, createJoined, createLook, diffFigures, flowPhase, Matrix4, motionPose, parseFigure, Vector3, withIds } = await engine(`
   export { buildFigure, createCaches } from './build.mjs'
+  export { createJoined } from './joined.mjs'
   export { createLook } from './materials.mjs'
   export { diffFigures, withIds } from './edit.mjs'
   export { parseFigure } from './schema.mjs'
@@ -89,4 +90,26 @@ test('the tank keeps every motion', async () => {
   const { figure } = parseFigure(tank)
   assert.ok(flows(tank.parts).length > 5)
   assert.deepEqual(flows(figure.parts), flows(tank.parts))
+})
+
+test('what puts itself together is drawn as one once it has landed, and each by itself again when time is set back', async () => {
+  const row = { name: 'Rib', at: [0, 0, 0], repeat: { count: 40, step: [0.5, 0, 0] }, assemble: { from: [0, 2, 0], axis: 'x', pace: 0.2, duration: 0.5 },
+    group: [{ name: 'Web', shape: 'box', size: [0.1, 1, 1], color: '#8ea6b8' }, { name: 'Foot', shape: 'box', size: [0.3, 0.1, 1], at: [0, -0.5, 0], color: '#103353' }] }
+  const made = () => { const figure = buildFigure(parseFigure({ title: 'x', parts: [row] }).figure, look); figure.schedule(0, 0); return figure }
+  const figure = made(), joined = createJoined({ look, materials: new Map() })
+  const run = async (from, to) => { for (let t = from; t <= to; t += 0.05) { figure.update(t, t); joined.look(figure, t, true, false); await null } }
+  await run(0, 3)
+  const { parts: early } = joined
+  await run(3, 14)
+  assert.ok(early < 80 && joined.parts === 80 && joined.size <= 8, `${early} of 80 parts while it comes together, then ${joined.parts} in ${joined.size} shapes`)
+  // What stands is not worked out anew in each picture: it stands where a figure posed for the first time has it.
+  const places = figure => figure.leaves.map(leaf => leaf.batches.map(({ solid }) => [...solid.matrixWorld.elements, ...solid.instanceMatrix.array]))
+  const fresh = made()
+  fresh.update(14, 14)
+  assert.deepEqual(places(figure), places(fresh))
+  figure.update(14.1, 2); joined.look(figure, 14.1, true, false)
+  assert.ok(joined.parts <= early, `${joined.parts} still drawn as one at 2 s`)
+  fresh.update(14.1, 2)
+  assert.deepEqual(places(figure), places(fresh))
+  figure.dispose(); fresh.dispose()
 })

@@ -1581,8 +1581,15 @@ export function * buildFigureSteps (figure, look, { detail = 1, caches = null, s
   const advanceMatrix = new Matrix4()
   const growBy = new Vector3()
   const waterScale = new Matrix4()
+  const COME_IN = 3 // seconds: longer than any part takes to come in
+  /** Whether a part has come in whole and has nothing that moves it in its holder: once posed, it stands there. */
+  const standsStill = (leaf, now) => !(leaf.own.length || leaf.flow || leaf.rig || leaf.link || leaf.acting || leaf.deform || leaf.morph || leaf.flickers || leaf.marchBy || leaf.node.liquid || leaf.node.drape !== undefined || leaf.material.userData.figure?.uWind) &&
+    leaf.copies.every(copy => !copy.march && copy.hideAt === null && copy.start !== null && now - copy.start - copy.lag > COME_IN)
   function poseLeaf (leaf, now, motionTime, rest) {
     if (!leaf.batches.length) return
+    const alone = live && !rest && !next && !ground && !riders.length
+    if (alone && leaf.asPosed && standsStill(leaf, now)) return
+    leaf.asPosed = alone && standsStill(leaf, now)
     const tau = rest ? 0 : tauOf(leaf, motionTime)
     const liquid = leaf.node.liquid
     if (live && leaf.material.userData.figure?.uWind) leaf.material.userData.figure.uWind.value.w = state.calm ? 0 : tau
@@ -1849,6 +1856,10 @@ export function * buildFigureSteps (figure, look, { detail = 1, caches = null, s
     }
     return stirs
   }
+  /** From when on what puts itself together stands in its place (never: it goes away again). */
+  const standsFrom = frame => frame.node.assemble.reverse == null ? frame.assembly.end + 0.01 : Infinity
+  const landings = frames.filter(frame => frame.assembly).map(standsFrom)
+  const inPlace = frame => state.spread == null && lastMotion >= standsFrom(frame)
   /**
    * leaf → what carries it, for the parts that stand still in what carries them (joined.mjs): the root, or the nearest
    * frame that moves. Left out: what moves by itself, is cut open, or is still on its way to a new place. null: not now.
@@ -1856,7 +1867,7 @@ export function * buildFigureSteps (figure, look, { detail = 1, caches = null, s
   function carriers () {
     if (next || cut || rippleReady && ground?.rippling?.(lastMotion)) return null
     const rides = new Set(riders.map(ride => ride.item))
-    const carry = new Set([root, ...floored.map(each => each.object.holder), ...frames.filter(frame => frame.acting || frame.assembly || frame.own.length || frame.flow || frame.morph || frame.node.effect || rides.has(frame)).map(frame => frame.object)])
+    const carry = new Set([root, ...floored.map(each => each.object.holder), ...frames.filter(frame => frame.acting || (frame.assembly && !inPlace(frame)) || frame.own.length || frame.flow || frame.morph || frame.node.effect || rides.has(frame)).map(frame => frame.object)])
     const out = new Map()
     for (const leaf of leaves) {
       if (leaf.deform || leaf.acting || !leaf.batches.length || leaf.mode !== 'solid' || leaf.eff.backdrop || leaf.flickers || leaf.own.length || leaf.flow || leaf.rig || leaf.link || leaf.morph || leaf.section || leaf.node.liquid || leaf.node.board || leaf.node.drape !== undefined || rides.has(leaf) || leaf.copies.some(copy => copy.march || copy.start === null || copy.hideAt !== null)) continue
@@ -2571,7 +2582,7 @@ export function * buildFigureSteps (figure, look, { detail = 1, caches = null, s
     next, plainly, roughRadius, outline: figure.outline === true,
     cuts: solids.reports, // what each cut part came to (solid.mjs): Map name → report
     checks: settled.checks, checkLog: settled.log, settledParts: settled.parts, // what was built (placed, moved)
-    hurry, carriers, following: Boolean(follow), keepTravel: frames.some(frame => frame.node.spread && frame.own.some(motion => motion.type === 'advance')),
+    hurry, carriers, landed: () => state.spread == null ? landings.reduce((sum, from) => sum + (lastMotion >= from), 0) : 0, following: Boolean(follow), keepTravel: frames.some(frame => frame.node.spread && frame.own.some(motion => motion.type === 'advance')),
     floorLifts, ridingParts, riders: riders.length, // how far each thing that went under the board was lifted back (assembly.mjs)
     pieces: [], // the centre stage: the pieces queued, in order ({ leaf, c, side, start }), for the stage pen
     // The ground (ground.mjs): its height where things stand, and the ripples running (index.mjs puts them on the GPU).
@@ -2715,6 +2726,7 @@ export function * buildFigureSteps (figure, look, { detail = 1, caches = null, s
       next?.dispose()
       effects.dispose()
       root.traverse(object => { if (object.isInstancedMesh) object.dispose() })
+      for (const leaf of leaves) for (const { lines, hidden, linesHalo, hiddenHalo } of leaf.batches) for (const mesh of [lines, hidden, linesHalo, hiddenHalo]) mesh?.dispose() // (out of the tree while a part is drawn with others: joined.mjs)
       root.removeFromParent()
       root.clear()
     },

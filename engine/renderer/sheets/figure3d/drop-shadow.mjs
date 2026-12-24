@@ -160,7 +160,8 @@ export function createDropShadow (look) {
           ivec2 spot = ivec2( gl_FragCoord.xy ) * 2 + ivec2( k & 1, k >> 1 );
           float d = texelFetch( tDepth, spot, 0 ).r;
           vec3 at = vec3( ( vec2( spot ) + 0.5 ) / vec2( textureSize( tDepth, 0 ) ), 1.0 );
-          vec2 over = max( vec2( dot( uDropPlane[ 0 ], at ), dot( uDropPlane[ 1 ], at ) ) - d, 0.0 ), hides = smoothstep( 0.5, 1.5, over / uDropHair );
+          // (Where the lamp's picture is empty nothing hides anything, however far beyond its end the ground lies.)
+          vec2 over = d < 1.0 ? max( vec2( dot( uDropPlane[ 0 ], at ), dot( uDropPlane[ 1 ], at ) ) - d, 0.0 ) : vec2( 0.0 ), hides = smoothstep( 0.5, 1.5, over / uDropHair );
           sum += vec4( hides.x, hides.x * over.x, hides.y, hides.y * over.y );
         }
         gl_FragColor = sum / 4.0;

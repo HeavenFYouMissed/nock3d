@@ -153,6 +153,7 @@ export async function serve ({ modelPath, port, open = false, history: home, tal
   function onSlow (error) { status = { ...status, ok: false, error, slow: true }; tell('status', report()); serving?.() }
   async function read () {
     if (reading) { again = true; return reading }
+    tell('reading', true)
     reading = (async () => {
       let retried = false
       do {
@@ -178,7 +179,7 @@ export async function serve ({ modelPath, port, open = false, history: home, tal
         if (begun && !history.begun) history.begin()
         if (news || intro) history.add(JSON.stringify(found.model), found.parts) // after the page has been told: packing takes a moment
       } while (again)
-    })().finally(() => { reading = null })
+    })().finally(() => { reading = null; tell('reading', false) })
     return reading
   }
 

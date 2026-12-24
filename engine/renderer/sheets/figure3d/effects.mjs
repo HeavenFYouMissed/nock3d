@@ -949,7 +949,7 @@ export function createEffects (entries, ctx = {}) {
   function update (now, motionTime, rest = false) {
     puffs.n = 0
     if (stopped || rest) { for (const mesh of meshes) mesh.userData.prepare(null); return }
-    root.updateMatrixWorld(true)
+    root.updateMatrixWorld() // (only what is owed still: everything was placed just before)
     rootInv.copy(root.matrixWorld).invert()
     for (const em of emitters) {
       const { frame, node, kind } = em

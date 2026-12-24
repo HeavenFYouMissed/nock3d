@@ -30,21 +30,49 @@ header.chrome { display: none; }
 #said .glass { height: 26px; margin: 4px 0 3px; padding: 0 12px; border-radius: 13px; font-size: 12px; }
 #said .does { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
 #said .does .steps { flex: 1 0 100%; }
-#said .steps[hidden] { display: none; }
+#said .steps[hidden], #said .unfolds { display: none; }
 #said pre { margin: 6px 0 4px; max-height: 34vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 11.500px; line-height: 17px; color: var(--text); user-select: text; }
 #said .steps { display: grid; grid-template-columns: repeat(3, 1fr); } /* low: what grows stands behind it */
 /* Only for looking: what makes files or needs the viewer's own server is not here. */
-.bar :is([data-menu=photo], [data-menu=save], #replay), #settings #none { display: none; }
-[data-page=hall] #writing { display: none; }
-[data-page=hall] #writing ~ .tray { margin-top: 0; padding-top: 7px; border-radius: 18px; box-shadow: 0 0 0 1px var(--line), 0 10px 24px -6px var(--drop); }
+.bar :is([data-menu=photo], [data-menu=save]), [data-page=hall] #replay, #settings #none { display: none; }
+:is([data-page=hall], [data-page=scene]) #writing { display: none; }
+:is([data-page=hall], [data-page=scene]) #writing ~ .tray { margin-top: 0; padding-top: 7px; border-radius: 18px; box-shadow: 0 0 0 1px var(--line), 0 10px 24px -6px var(--drop); }
 :root:not([data-shown]) #model { opacity: 0; } /* while it is built, only the still */
-:root:not([data-shown]) :is(.bar, #walking, #full, #gear) { visibility: hidden; } /* nothing that does not work yet */
+:root:is(:not([data-shown]), [data-growing]) :is(.bar, #walking, #full, #gear) { visibility: hidden; } /* nothing that does not work yet */
+
+/* One scene of the gallery. */
+#coming button { display: block; height: 32px; margin: 8px auto 4px; padding: 0 16px; border-radius: 16px; font-size: 12px; color: var(--text); }
+#door p span { color: var(--ink); }
+[data-flat] #press { visibility: hidden; }
+[data-stay] :is(#walk, #soar), [data-views=none] [data-menu=views] { display: none; }
+[data-page=scene] #door::before { content: ""; position: absolute; z-index: -1; inset: -10px -98px -26px -18px; background: linear-gradient(rgb(10 11 13 / .72), transparent); } /* some scenes are light up there */
+:is([data-page=scene], [data-page=hall])[data-flat] #coming { bottom: max(26px, env(safe-area-inset-bottom)); }
+
+/* The gallery: a page to read and scroll, no 3D on it. */
+[data-page=scenes], [data-page=scenes] body { height: auto; overflow: visible; }
+[data-page=scenes] body { display: block; min-height: 100vh; background: #08080b radial-gradient(1200px 520px at 50% -120px, #23262b 0%, transparent 100%) no-repeat; }
+[data-page=scenes] #door { position: static; padding: 10px 18px 0; }
+[data-page=scenes] main { max-width: 1280px; margin: 0 auto; padding: 34px 18px 64px; }
+[data-page=scenes] h1 { color: var(--ink); font-size: 26px; font-weight: 600; letter-spacing: -.02em; }
+[data-page=scenes] h2 { margin-top: 34px; font-size: 15px; font-weight: 600; color: var(--text); }
+[data-page=scenes] section > p { color: var(--quiet); font-size: 12.5px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; margin-top: 14px; }
+.card { display: flex; flex-direction: column; border-radius: 18px; text-decoration: none; }
+.card img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; background: #101215; border-bottom: 1px solid var(--line); }
+.card b { display: flex; justify-content: space-between; gap: 10px; padding: 11px 14px 0; font-size: 13.5px; font-weight: 600; }
+.card i { font-style: normal; font-weight: 400; font-size: 12px; color: var(--quiet); }
+.card span { padding: 3px 14px 13px; font-size: 12px; line-height: 17px; color: var(--quiet); }
+.card:hover span { color: var(--text); }
+.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 @media (max-width: 640px) {
   #door { top: 10px; left: 12px; right: 92px; }
   #door p { order: 3; flex: 1 0 calc(100% + 80px); font-size: 12px; line-height: 17px; }
   #door :is(a, button) { height: 30px; padding: 0 11px; }
   [data-page=hall] #door p { display: none; }
+  [data-page=scenes] #door p { flex-basis: 100%; }
+  :is([data-page=room], [data-page=hall]) #door { row-gap: 28px; } /* three buttons: under the two at the right */
+  [data-page=scene] #door::before { inset: -10px -118px -40px -12px; background: linear-gradient(rgb(10 11 13 / .9) 60%, transparent); } /* the words stand on two lines there, over whatever is up there */
   #wishes { justify-content: center; }
   #wishes > span { flex: 1 0 100%; text-align: center; }
   #set-out { margin-left: 0; }
@@ -55,4 +83,42 @@ header.chrome { display: none; }
   #said .mine b { flex: 1 0 100%; max-width: 100%; white-space: normal; }
   #said .mine b:empty { display: none; }
   body:has(#said[data-on=true]) #way { display: none; }
+}
+
+/* Nothing here needs a mouse, so the two buttons with a promise say it in words, and the others have theirs under them. */
+@media (max-width: 767px) {
+  :is([data-page=hall], [data-page=scene]) #foot .bar { flex-wrap: wrap; gap: 6px 4px; margin: 0; padding: 8px; }
+  :is([data-page=hall], [data-page=scene]) .bar button { flex: 1 1 0; flex-direction: column; gap: 2px; width: auto; min-width: 44px; height: 46px; padding: 0; font-size: 10.5px; }
+  :is([data-page=hall], [data-page=scene]) .bar button span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  :is([data-page=hall], [data-page=scene]) .bar :is(#replay, #walk) { order: -1; flex: 1 0 calc(50% - 2px); flex-direction: row; gap: 8px; height: 44px; border-radius: 22px; font-size: 13px; }
+  :is([data-stay] .bar #replay, [data-page=hall] .bar #walk) { flex-basis: 100%; }
+  [data-page=scene] .bar #replay { color: var(--text); background-color: var(--clear); background-image: linear-gradient(180deg, color-mix(in srgb, var(--clear-top) 50%, transparent), transparent 80%); box-shadow: inset 0 1px 0 var(--clear-top), inset 0 0 0 1px var(--clear-line), 0 1px 2px var(--drop); }
+}
+/* For a thumb. */
+@media (pointer: coarse) {
+  #door :is(a, button), #said .glass, #coming button, #wishes button, #send, .menu button { height: 44px; border-radius: 22px; }
+  #door :is(a, button) { padding: 0 14px; }
+  .menu button { border-radius: 10px; }
+  #gear, #full { width: 44px; height: 44px; }
+  #gear { right: 12px; }
+  #full { right: 62px; }
+  #settings { top: 60px; }
+  #door { right: 118px; }
+  #walking button, #replaying button { height: 44px; border-radius: 22px; }
+  #walking .height button { width: 44px; }
+  [data-page=scenes] #door { right: auto; }
+}
+/* What was built stands behind the words about it: they take little room there. */
+@media (max-width: 640px) {
+  [data-watch] #wishes > span, [data-watch] #set-out { display: none; }
+  #said .theirs { font-size: 12px; line-height: 17px; }
+  #said .theirs[data-folded] { display: none; }
+  #said .unfolds { display: inline-block; }
+  #said { width: calc(100% - 20px); }
+  #said .does { gap: 0 6px; }
+  #said .does .glass { padding: 0 8px; font-size: 11.5px; }
+  /* A scene that can be played has more buttons than one row holds: how tall one is stands over them. */
+  #walking:has(#scene:not([hidden])) { flex-wrap: wrap; }
+  #walking:has(#scene:not([hidden])) .height { flex: 1 0 100%; justify-content: center; }
+  #walking:has(#scene:not([hidden])) > button { flex: 1 0 auto; }
 }

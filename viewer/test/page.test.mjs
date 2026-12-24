@@ -119,6 +119,34 @@ test('a save is drawn also when nobody answers the report on the one before, as 
   assert.deepEqual([viewer.status().drawn.version, viewer.status().drawn.ok, viewer.status().drawn.added], [3, true, ['three']])
 })
 
+test('eight tabs of one model: each has it, a save comes to all, and a message goes out from the last', options, async t => {
+  const home = folder(t), viewer = await show(home, 'a.json', [box('One', 0)], { talk: path.join(home, 'talk') }), first = await openPage(viewer.url)
+  t.after(async () => { await first.close(); await viewer.close() })
+  const tabs = [first]
+  while (tabs.length < 8) tabs.push(await first.tab(viewer.url))
+  const all = async (code, what) => { for (const [n, tab] of tabs.entries()) await patient(tab)(code, `${what}, tab ${n + 1}`) }
+  await all("nock3dViewer.scene.has('one')", 'the model')
+  fs.writeFileSync(path.join(home, 'a.json'), JSON.stringify({ title: 'a.json', parts: [box('One', 0), box('Two', 2)] }))
+  await all("nock3dViewer.scene.has('two')", 'the save')
+  const last = tabs.at(-1)
+  await last.ask("const field = document.getElementById('words'); field.value = 'From the last one'; field.dispatchEvent(new Event('input')); document.getElementById('send').click()")
+  await all("/From the last one/.test(document.getElementById('said').textContent) && !/Not sent/.test(document.getElementById('said').textContent)", 'the message')
+  assert.match(fs.readdirSync(path.join(home, 'talk'), { recursive: true, withFileTypes: true }).filter(each => each.isFile()).map(each => fs.readFileSync(path.join(each.parentPath, each.name), 'utf8')).join('\n'), /From the last one/)
+})
+
+test('a message nobody answers is given back with a word, and goes out when it is sent again', options, async t => {
+  const home = folder(t), viewer = await show(home, 'a.json', [box('One', 0)], { talk: path.join(home, 'talk') }), page = await openPage(viewer.url)
+  t.after(async () => { await page.close(); await viewer.close() })
+  await patient(page)("nock3dViewer.scene.has('one')", 'the model')
+  await page.ask(`const soon = AbortSignal.timeout.bind(AbortSignal), real = window.fetch; AbortSignal.timeout = () => soon(500)
+    window.fetch = (address, more) => address === '/talk' ? new Promise((resolve, reject) => more.signal.addEventListener('abort', () => reject(more.signal.reason))) : real(address, more)
+    window.answered = () => { window.fetch = real; AbortSignal.timeout = soon }
+    const field = document.getElementById('words'); field.value = 'A red roof'; field.dispatchEvent(new Event('input')); document.getElementById('send').click()`)
+  await patient(page)("/Not sent: the viewer does not answer/.test(document.getElementById('said').textContent) && document.getElementById('words').value === 'A red roof'", 'the word, and their text again')
+  await page.ask("answered(); document.getElementById('send').click()")
+  await patient(page)("/A red roof/.test(document.querySelector('#said .mine').textContent) && document.querySelector('#said .note').hidden", 'the message')
+})
+
 test('the newest save is drawn when the line breaks while one is drawn and the next one waits', options, async t => {
   const lines = new Set()
   let cut = false

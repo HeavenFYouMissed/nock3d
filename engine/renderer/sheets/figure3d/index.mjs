@@ -99,6 +99,7 @@ import { createJoined, PARKED_LAYER } from './joined.mjs'
 import { createWoods } from './woods.mjs'
 import { createMovers, createWatch } from './movers.mjs'
 import { aimNearby, nearMost } from './nearby.mjs'
+import { createPace, drawsWithoutCard } from './no-card.mjs'
 import { createQuality, LEVELS, sharpness } from './quality.mjs'
 
 const DEG = Math.PI / 180
@@ -384,7 +385,8 @@ export function mountFigure (el, spec, options = {}) {
   askedLight = checkLight(options.light)
   const film = createFilm(renderer)
   look.uOnFilm.value = film.ok ? 1 : 0
-  const quality = createQuality(options.quality ?? 'auto')
+  const pace = options.sparing === true && drawsWithoutCard(renderer.getContext()) ? createPace(renderer.getContext(), { yields: options.yields }) : null
+  const quality = createQuality(options.quality ?? (pace ? 'least' : 'auto'))
   const lamps = createLamps(look)
   const views = createRoomViews({ renderer, scene, look })
   const snowfall = createSnowfall({ look, scene, each: EACH })
@@ -1069,6 +1071,7 @@ export function mountFigure (el, spec, options = {}) {
   let failed = false
   let disposed = false
   let raf = 0
+  let asked = false // somebody's hand or a change wants the next picture, not only the model's own motion (no-card.mjs)
   let last = null
   let motionHeld = false
   let shotPending = false
@@ -1127,8 +1130,8 @@ export function mountFigure (el, spec, options = {}) {
     if (seen) {
       // Counted in the screen's own frames, some of them let pass: a timer beside them comes now early, now late.
       const gap = film && !screens.large && !(motionOn(now) && inSight) ? SLOW * 2 : SLOW // a film far off needs even less
-      const pace = () => { pacing = 0; if ((clock() - now) * 1000 > gap - 6) tick(); else if (canRun()) pacing = win.requestAnimationFrame(pace) }
-      pacing = win.requestAnimationFrame(pace)
+      const wait = () => { pacing = 0; if ((clock() - now) * 1000 > gap - 6 && (!pace || pace.ready(false))) tick(); else if (canRun()) pacing = win.requestAnimationFrame(wait) }
+      pacing = win.requestAnimationFrame(wait)
       return true
     }
     refineSoon()
@@ -1147,11 +1150,18 @@ export function mountFigure (el, spec, options = {}) {
     if (motionSeen(now)) wake(); else resting = win.setTimeout(peek, PEEK)
   }
 
-  function wake () {
+  function wake (byItself = false) {
+    if (!byItself) asked = true
     if (raf || !canRun()) return
     stopResting()
     stopRefining()
-    raf = win.requestAnimationFrame(tick)
+    raf = win.requestAnimationFrame(nextFrame)
+  }
+  /** The frame's turn: without a graphics card it may have to wait for the one before (no-card.mjs). */
+  function nextFrame () {
+    raf = 0
+    if (pace && canRun() && !pace.ready(asked)) { raf = win.requestAnimationFrame(nextFrame); return }
+    tick()
   }
 
   const playInput = options.bindPlay?.({
@@ -1461,7 +1471,8 @@ export function mountFigure (el, spec, options = {}) {
     stopResting()
     stopRefining()
     if (!canRun()) return
-    try { drawFrame() } catch (error) {
+    asked = false
+    try { pace?.begin(); drawFrame(); pace?.end() } catch (error) {
       // A JS render fault can otherwise stop the RAF loop while the host keeps reporting the old ready frame.
       failed = true
       if (raf) { win.cancelAnimationFrame(raf); raf = 0 }
@@ -1701,7 +1712,7 @@ export function mountFigure (el, spec, options = {}) {
     if (!stood.equals(camera.matrixWorld)) { stood.copy(camera.matrixWorld); stoodAt = now }
     const busy = grow || swinging || acting || (playing && playing.awake()) || sweeping || exploded?.moving(now) || turning || controlsMoved || easing || dragging || reframed || zoomed || modeMoving || stageDrawing || now < hushUntil + 0.05 || colourAt !== null || (lamps.waits && modeAmount > 0) || stageNames?.busy || labelsPending(now)
     const rests = !busy && (moving || showing) && options.sparing === true && rest(now, showing)
-    if (busy || ((moving || showing) && !rests)) wake()
+    if (busy || ((moving || showing) && !rests)) wake(!(dragging || controlsMoved || zoomed || playing))
     awake = Boolean(raf)
     if (!awake && !rests) refineSoon()
   }
@@ -1856,13 +1867,16 @@ export function mountFigure (el, spec, options = {}) {
   function refineStep () {
     refining = 0
     if (raf || !canRun()) return
+    if (pace && !pace.ready(false)) { refining = win.requestAnimationFrame(refineStep); return }
     try {
+      pace?.begin()
       if (!film.count) draft()
       const many = howMany()
       gather(film.count, many)
       // (The dark look differs from its live frame only in its edges: it is shown once, when it is done.)
       if (!look.plain.value) developed({ mix: easeInOut(Math.min(1, film.count / (many * 0.6))) })
       else if (film.count >= many) developed({ mix: 1 })
+      pace?.end()
     } catch (error) { refineHeld = true; tell(options.onFault, error); return }
     if (film.count < howMany()) refining = win.requestAnimationFrame(refineStep)
   }
@@ -3088,6 +3102,8 @@ export function mountFigure (el, spec, options = {}) {
     failed: () => !disposed && failed,
     /** Draws a frame now, if it can (before a picture of the window is taken). */
     redraw () { if (!disposed && !lost) renderNow() },
+    /** Without a graphics card: the picture before is still being drawn, and another now would only queue up behind it. */
+    behind: () => !disposed && !lost && Boolean(pace?.behind()),
     /** A temporary full-screen fit has its own zoom. Band and size notifications can arrive in either order. */
     relayout ({ big } = {}) {
       if (disposed) return

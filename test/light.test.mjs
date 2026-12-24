@@ -225,3 +225,12 @@ test('a lamp whose reach is written down keeps its own light beside greater ones
   assert.ok(gatherLamps([street, red]).some(l => l.reach === 2.3 && l.light[1] === 0)); assert.equal(gatherLamps([street, { ...red, told: false }]).length, 1)
   assert.equal(gatherLamps([street, red], 1).length, 1)
 })
+
+test('beside a model\'s shadow the floor has no line where the lamp\'s picture ends', { skip: !browserHere() && 'no browser here' }, async () => {
+  const model = { parts: [{ name: 'Block', shape: 'box', size: [2, 0.6, 1.4], at: [0, 0.3, 0] }, { name: 'Knob', shape: 'box', size: [0.4, 0.5, 0.4], at: [0, 0.85, 0] }] }
+  const { pictures: [{ png }] } = await renderModel(model, { views: [{ name: 'low', yaw: 0, pitch: 6, zoom: 0.45 }], width: 1280, height: 800, samples: 1 }) // (many samples would smear it)
+  const { at } = read(png)
+  let dip = 0
+  for (let x = 980; x < 1180; x += 5) for (let y = 500; y < 780; y++) dip = Math.max(dip, (bright(at(x, y - 8)) + bright(at(x, y + 8))) / 2 - bright(at(x, y)))
+  assert.ok(dip < 4, `darker than above and below it by ${dip.toFixed(1)}`)
+})

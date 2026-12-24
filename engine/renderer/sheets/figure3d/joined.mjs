@@ -14,6 +14,7 @@ const LARGEST = 24000 // corners in one shape: more are laid in several, side by
 const OFTEN = 8 // copies of one part that are one drawing already …
 const HEAVY = 6000 // … and stay so when all of them together have this many corners
 const QUIET = 0.5 // seconds without a change before parts are put together
+const AGAIN = 2 // seconds before what has come to its place since (a plane that puts itself together) is put in too
 const STEP = [3, 90] // ms of a frame for it, by how long a frame takes …
 const SHARE = 0.6 // … a slow one is slow for want of it, so as good as half its time goes there until it is done
 
@@ -61,12 +62,22 @@ export function createJoined ({ look: light, materials, prepare = async () => {}
   const groups = new Set()
   const ready = new WeakSet()
   const inside = new Map() // solid → its group
-  let figure = null; let count = 0; let changed = -Infinity
+  let figure = null; let count = 0; let landed = 0; let changed = -Infinity; let plannedAt = 0
   let planned = false; let work = null
 
-  function park (member, group) { member.mask = member.solid.layers.mask; member.solid.layers.set(PARKED_LAYER); inside.set(member.solid, group) }
+  function park (member, group) { member.mask = member.solid.layers.mask; member.solid.layers.set(PARKED_LAYER); inside.set(member.solid, group); aside(member) }
+  /** The lines beside a part, whose finish does not show in this look: out of the tree as well, or every pass goes by each of them. */
+  function aside (member) {
+    const { parent } = member.solid
+    member.aside = parent.children.filter(each => each.material?.visible === false)
+    if (member.aside.length) parent.remove(...member.aside)
+  }
   function takeApart (group) {
-    for (const { solid, mask } of group.members) { if (solid.layers.mask === 1 << PARKED_LAYER) solid.layers.mask = mask; inside.delete(solid) }
+    for (const { solid, mask, aside } of group.members) {
+      if (solid.layers.mask === 1 << PARKED_LAYER) solid.layers.mask = mask
+      for (const each of aside) { solid.parent?.add(each); each.matrixWorldNeedsUpdate = true }
+      inside.delete(solid)
+    }
     group.mesh.removeFromParent()
     group.mesh.geometry.dispose(); group.mesh.dispose()
     groups.delete(group)
@@ -199,17 +210,19 @@ export function createJoined ({ look: light, materials, prepare = async () => {}
     /** Every frame, once everything is posed. `on`: parts may be drawn together now; `growing`: something still comes in. */
     look (shown, now, on, growing) {
       const frame = (now - seenAt) * 1000; seenAt = now
-      const carriers = on && shown ? (figure !== shown || count !== shown.leaves.length ? shown.carriers() : undefined) : null
+      const stand = on && shown ? shown.landed() : 0
+      const carriers = on && shown ? (figure !== shown || count !== shown.leaves.length || stand < landed ? shown.carriers() : undefined) : null
       if (carriers === null) { if (groups.size || work) apart(); figure = null; return }
-      if (carriers) { work = null; planned = false; figure = shown; count = shown.leaves.length; changed = now; keep(now, carriers) }
+      if (carriers) { work = null; planned = false; figure = shown; count = shown.leaves.length; landed = stand; changed = now; keep(now, carriers) }
       for (const group of groups) for (const m of group.members) if (m.solid.instanceMatrix.version !== m.version || !m.solid.visible) { takeApart(group); planned = false; changed = now; break }
       if (growing) { changed = now; work = null; planned = false; return }
+      if (planned && stand > landed && now - plannedAt > AGAIN) planned = false
       if (planned || now - changed < QUIET) return
-      if (!work) { const fresh = shown.carriers(); if (!fresh) return; keep(now, fresh); work = joinSteps(fresh) }
+      if (!work) { const fresh = shown.carriers(); if (!fresh) return; landed = stand; keep(now, fresh); work = joinSteps(fresh) }
       const until = performance.now() + (frame > 25 ? Math.min(STEP[1], frame * SHARE) : STEP[0])
       for (;;) {
         const { done, value } = work.next()
-        if (done) { work = null; planned = true }
+        if (done) { work = null; planned = true; plannedAt = now }
         if (done || value === 'waits' || performance.now() > until) return
       }
     },

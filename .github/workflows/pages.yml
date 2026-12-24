@@ -1,5 +1,5 @@
 name: pages
-# The public page: the empty room and the hall, built from main and put on GitHub Pages. Started by hand.
+# The public page: the empty room, the hall, the scenes and their gallery, built from main and put on GitHub Pages. Started by hand.
 # Once before the first time: Settings, Pages, Source: "GitHub Actions".
 on:
   workflow_dispatch:

@@ -1,4 +1,5 @@
 // browser.mjs — a page run in a hidden browser: nothing on screen, a throwaway profile, only this machine asked.
+import { NO_CARD } from '../engine/renderer/sheets/figure3d/no-card.mjs'
 import { noWebGL } from '../engine/shared/webgl.mjs'
 import fs from 'node:fs'
 import http from 'node:http'
@@ -79,9 +80,6 @@ export async function startBrowser (url, { width = 1400, height = 900 } = {}) {
   }
 }
 
-/** What draws where there is no graphics card: Chrome's own, Windows's (it starts as if there were one), Linux's. */
-export const NO_CARD = /swiftshader|basic render|llvmpipe|softpipe|software/i
-
 async function drawingPage (browser) {
   let target
   while (!target) {
@@ -139,8 +137,8 @@ function launch (program, width, height, fallback) {
     waiting.set(++serial, { resolve, reject })
     to.write(JSON.stringify({ id: serial, method, params, ...(sessionId ? { sessionId } : {}) }) + '\0')
   })
-  // In a group of its own, so what ends ours does not end it.
-  const watcher = child.pid ? spawn(process.execPath, [fileURLToPath(new URL('./browser-end.mjs', import.meta.url)), String(child.pid), profile], { stdio: ['pipe', 'ignore', 'ignore'], detached: true, windowsHide: true }) : null
+  // In a group of its own, so what ends ours does not end it; and not in our folder, which Windows would keep until it ends.
+  const watcher = child.pid ? spawn(process.execPath, [fileURLToPath(new URL('./browser-end.mjs', import.meta.url)), String(child.pid), profile], { cwd: os.tmpdir(), stdio: ['pipe', 'ignore', 'ignore'], detached: true, windowsHide: true }) : null
   watcher?.on('error', () => {}).unref()
   watcher?.stdin.on('error', () => {}).unref?.()
   return {
@@ -149,10 +147,10 @@ function launch (program, width, height, fallback) {
       child.kill()
       await Promise.race([gone, new Promise(resolve => setTimeout(resolve, 3000).unref())])
       if (child.pid && child.exitCode === null && !child.signalCode) { child.kill('SIGKILL'); await gone }
-      // A folder something still holds (a virus scanner on Windows) must not cost the work that is done: the watcher goes on trying.
-      let left = ''
-      try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } catch { left = 'folder' }
-      watcher?.stdin.end(left || 'done')
+      // A folder something still holds (a virus scanner on Windows), or that a helper of the browser writes into once more
+      // after its end, must not cost the work that is done: the watcher sees to it.
+      try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } catch {}
+      watcher?.stdin.end('folder')
     }
   }
 }

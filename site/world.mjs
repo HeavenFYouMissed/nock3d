@@ -49,4 +49,5 @@ export async function unpacked (address, onPart = () => {}) {
   if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return new TextDecoder().decode(bytes) // a host that unpacked it on the way
   return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
 }
-export { fetch, Events as EventSource, ThisWorker as Worker }
+const none = undefined
+export { fetch, Events as EventSource, ThisWorker as Worker, none as SharedWorker }

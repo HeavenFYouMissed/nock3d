@@ -10,6 +10,7 @@ import { followPointer } from './rim.mjs'
 import { steady } from './film.mjs'
 import { createReplay } from './replay.mjs'
 import { createScene } from './scene.mjs'
+import { openLine } from './line.mjs'
 import { createSelection } from './select.mjs'
 import { createShoot } from './shoot.mjs'
 import { shotPath } from './shots.mjs'
@@ -40,6 +41,7 @@ let dirty = false
 let owed = false
 const redraw = () => { dirty = true; wake() }
 function frame (time) {
+  if (scene.behind && !shoot.on) return requestAnimationFrame(frame)
   const passed = last === null ? 1 / 60 : (time - last) / 1000, dt = Math.min(0.1, passed)
   // Where pictures come slowly a walk goes as far as anywhere else, in steps, and a build played back takes no longer.
   const walked = steady(passed, late, 0.6), played = steady(passed, late, 5)
@@ -88,7 +90,7 @@ function pose () {
   return { ...view, near, far: Math.max(away + Math.max(size * GLOW, rim ?? 0) * 1.05, near * 10, start.reach * 1.05) }
 }
 
-const scene = createScene($('model'), { pose, reduced, inHand: () => walk.on || shoot.on || orbit.moving || orbit.held, onDrawn: drawnOver, onFault: error => report({ ok: false, error: String(error?.message || error) }) })
+const scene = createScene($('model'), { pose, reduced, inHand: () => walk.on || shoot.on || orbit.moving || orbit.held, yields: () => saveInHand, onDrawn: drawnOver, onFault: error => report({ ok: false, error: String(error?.message || error) }) })
 const pieces = createPieces(scene)
 const start = createStart({ scene, words: $('begin'), reduced })
 const orbit = createOrbit(surface, { wake: redraw, reduced, onPick: focusOn, onTap: event => { if (!replay.on) press(pointedAt(event)) }, onHand: () => closeMenus() })
@@ -435,10 +437,11 @@ function tell () {
 }
 
 let lost = false
-const events = new EventSource('/events')
+const events = openLine()
+let saveInHand = false // the viewer reads a save: without a graphics card nothing is drawn meanwhile that nobody asked for
 const hear = event => {
   const { run } = status
-  lost = false
+  lost = saveInHand = false
   status = JSON.parse(event.data)
   if (run && run !== status.run) { sent = null; shown = 0 } // another viewer runs at this address now: its version 1 is not the one that stands here
   tell()
@@ -447,7 +450,8 @@ const hear = event => {
 events.addEventListener('whole', event => { sent = JSON.parse(event.data) })
 events.addEventListener('model', event => { hear(event); draw() })
 events.addEventListener('status', hear)
-events.addEventListener('error', () => { lost = true; tell() })
+events.addEventListener('reading', event => { saveInHand = JSON.parse(event.data) })
+events.addEventListener('error', () => { lost = true; saveInHand = false; tell() })
 
 // ---- walking ---------------------------------------------------------------------------------------------------------------
 const READ_EVERY = 1500 // ms between two readings while pieces keep coming

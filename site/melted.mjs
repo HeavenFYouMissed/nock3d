@@ -1,12 +1,13 @@
 // melted.mjs: a model for a page that has to be quick: what flies in together and looks alike becomes one part, as finished
-// triangles. The car's 849 parts become 247. Glass, real lamps and whatever moves by itself stay as they are written.
+// triangles. The car's 849 parts become 247. Glass, real lamps and whatever moves or comes to its place by itself stay as
+// they are written.
 //   await melted(parts, { within: 0.005 })     within: metres a surface may be off
 import { buildAssembly } from '../tools/assembly.mjs'
 import { thinMesh, thinner } from '../tools/thinner.mjs'
 import { packMesh } from '../engine/renderer/sheets/figure3d/mesh-data.mjs'
 
 const LOOK = ['color', 'material', 'finish', 'wear', 'lamp']
-const stays = part => part.move || /glass/.test(part.material) || part.lamp?.bright
+const stays = part => part.move || part.assemble || /glass/.test(part.material) || part.lamp?.bright
 // Brushed metal shines along its brushing, and a mesh has no such direction on the faces that stand edge-on: plain metal then.
 const lookOf = part => Object.fromEntries(LOOK.filter(key => part[key] !== undefined).map(key => [key, part[key] === 'brushed-metal' ? 'metal' : part[key]]))
 
@@ -56,7 +57,7 @@ function welded ({ positions, normals, corners }) {
 }
 
 const MANY = 40 // a group of so many is melted by itself, where it stands: four wheels alike are in the file once
-const own = part => part.group && (part.move || part.group.length >= MANY)
+const own = part => part.group && (part.move || part.assemble || part.group.length >= MANY)
 const nameless = part => { const { name, ...rest } = part; return part.group ? { ...rest, group: part.group.map(nameless) } : rest }
 
 export async function melted (parts, { within, done = new Map() }) {
