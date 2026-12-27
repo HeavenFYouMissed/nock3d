@@ -174,6 +174,7 @@ export function createScene (host, { pose, onFault, onDrawn, inHand, yields, red
    * in place of what stood there before anything was built.
    */
   async function show (saved, { soon = false, radius = 0, swap = false, fresh = false } = {}) {
+    await engine.ready?.(saved) // what cuts solids is fetched for the first model that has a cut
     if (!figure) {
       try { mount(nameParts(saved), { drawIn: !reduced(), soon, radius }) } catch (error) { return { ok: false, error: plain(error), code: error?.code } }
       return { ok: true, first: true, added: [], changed: [], removed: [] }

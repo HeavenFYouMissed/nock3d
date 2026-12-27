@@ -1,5 +1,5 @@
 // Pure. Both the build reader and replay check the same data, without importing Three.
-import { z } from 'zod'
+import * as z from 'zod'
 import { actFields, checkAct } from './act-contract.mjs'
 
 const name = z.string().trim().min(1).max(60)

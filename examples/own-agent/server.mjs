@@ -10,7 +10,7 @@ import { think } from './own-agent.mjs'
 const HOME = '/examples/own-agent/'
 const TYPES = { html: 'text/html', css: 'text/css', mjs: 'text/javascript', js: 'text/javascript', json: 'application/json', svg: 'image/svg+xml' }
 // A fixed list: nothing a request says ever becomes a path.
-const FILES = new Map(['dist/nock3d.js', 'viewer/web/ink.mjs', ...['index.html', 'page.css', 'page.mjs', 'own-agent.mjs', 'light.mjs', 'desktop.svg', 'answers/engine.json', 'answers/watch.json', 'answers/jet.json'].map(name => HOME.slice(1) + name)].map(name => ['/' + name, fileURLToPath(new URL(`../../${name}`, import.meta.url))]))
+const FILES = new Map(['dist/nock3d.js', 'dist/nock3d-cut.js', 'viewer/web/ink.mjs', ...['index.html', 'page.css', 'page.mjs', 'own-agent.mjs', 'light.mjs', 'desktop.svg', 'answers/engine.json', 'answers/watch.json', 'answers/jet.json'].map(name => HOME.slice(1) + name)].map(name => ['/' + name, fileURLToPath(new URL(`../../${name}`, import.meta.url))]))
 FILES.set(HOME, FILES.get(HOME + 'index.html'))
 const POLICY = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-wT1s2sdF6F7pTngZuGNp0cFc/+kb/bTNw1h6TG3Bmr4='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 const PROMPT = fs.readFileSync(new URL('prompt.md', import.meta.url), 'utf8')

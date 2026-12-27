@@ -7,7 +7,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import '../own-package.mjs'
 import { ROOT } from '../modules.mjs'
-import { ensureBuilt } from '../build.mjs'
+import { engineFiles, ensureBuilt } from '../build.mjs'
 import { runPage } from '../browser.mjs'
 import { makeWorld } from '../../viewer/web/world.mjs'
 import { unfooted } from '../../viewer/web/walk.mjs'
@@ -44,7 +44,7 @@ export async function readGround (model, hint = null, { seconds = 180 } = {}) {
   const got = {}
   await runPage({
     seconds, width: 400, height: 300,
-    files: { ...files, '/engine.js': path.join(ROOT, 'dist/nock3d.js'), '/job.json': { json: { model: bare(model), hint } } },
+    files: { ...files, ...engineFiles('/engine.js'), '/job.json': { json: { model: bare(model), hint } } },
     script: `
       document.head.append(Object.assign(document.createElement('style'), { textContent: '#box { position: relative } .figure { position: absolute; inset: 0 }' })) // no size, no picture
       // The tree the viewer's worker makes, caught as it comes back: made once, and the viewer's own.

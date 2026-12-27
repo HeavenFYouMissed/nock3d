@@ -10,7 +10,7 @@ import path from 'node:path'
 import zlib from 'node:zlib'
 import { fork } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { ensureBuilt } from './build.mjs'
+import { engineFiles, ensureBuilt } from './build.mjs'
 import { MODULES, ROOT, need, readText } from './modules.mjs'
 import { filmFile, filmNames, sendPiece } from '../viewer/film-file.mjs'
 import { unfold } from '../site/recording.mjs'
@@ -75,7 +75,7 @@ export async function buildSite ({ out = path.join(ROOT, 'out/site'), hall = HAL
   } }
   await build({ ...common, entryPoints: { page: 'site/page.mjs' }, outdir: path.join(out, 'assets'), splitting: true, chunkNames: '[name]-[hash]', plugins: [places], inject: ['site/world.mjs'], define: { REPOSITORY: JSON.stringify(repository) } })
   await build({ ...common, entryPoints: { ground: 'viewer/web/world-worker.mjs' }, outdir: path.join(out, 'assets') })
-  fs.copyFileSync(path.join(ROOT, 'dist/nock3d.js'), path.join(out, 'assets/engine.js'))
+  for (const [address, file] of Object.entries(engineFiles('/engine.js'))) fs.copyFileSync(file, path.join(out, 'assets', address))
   fs.copyFileSync(path.join(ROOT, 'dist/NOTICES.txt'), path.join(out, 'assets/NOTICES.txt'))
   for (const name of ['broken-mono.otf', 'broken-mono-OFL.txt']) fs.copyFileSync(path.join(WEB, name), path.join(out, 'assets', name))
   fs.writeFileSync(path.join(out, 'assets/page.css'), once(read(WEB, 'style.css'), 'url("/broken-mono.otf")', 'url("broken-mono.otf")').replace('font-display: block', 'font-display: swap') + read(WEB, 'composer.css') + read(SITE, 'page.css'))

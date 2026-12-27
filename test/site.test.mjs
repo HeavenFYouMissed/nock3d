@@ -240,12 +240,20 @@ test('the sports car: its button is there from the start, opens it and shuts it,
   const host = await hostSite(path.join(out, 'site')), page = await openPage(`${host.url}scenes/sports-car/`, { width: 1000, height: 700 })
   t.after(async () => { await page.close(); await host.close() })
   if (page.software) return t.skip('no graphics card here')
-  await page.waitFor(`${stands} && !document.getElementById('press').disabled`, 'the car')
+  // The doors move on the engine's clock, which falls behind the wall's where frames are slow.
+  const clock = 'nock3dViewer.scene.figure.debug.motionSeconds'
+  // Its pieces grow into place, and one that has no size yet is not measured: the doors come late, and are its widest.
+  const grown = 'nock3dViewer.scene.corners().length === 8 * nock3dViewer.scene.figure.debug.starts().reduce((all, part) => all + part.sides * part.starts.length, 0)'
+  await page.waitFor(`${stands} && !document.getElementById('press').disabled && ${grown}`, 'the car')
+  const moved = async () => { const from = await page.ask(`return ${clock}`); await page.waitFor(`return ${clock} > ${from + 2}`, 'two seconds of moving') }
+  await moved() // the last of them has its full size
   const wide = `return Math.max(...nock3dViewer.scene.corners().map(point => Math.abs(point[2])))`, shut = await page.ask(wide)
-  const press = async () => { await page.ask(`document.getElementById('press').click()`); await new Promise(resolve => setTimeout(resolve, 2500)); return page.ask(wide) }
-  assert.ok(await press() > shut + 0.3, 'the doors stand out')
+  const press = async () => { await page.ask(`document.getElementById('press').click()`); await moved(); return page.ask(wide) }
+  const open = await press()
+  assert.ok(open > shut + 0.3, `the doors stand out: ${shut} shut, ${open} open`)
   assert.equal(await page.ask(`return document.getElementById('press').textContent`), 'Shut it')
-  assert.ok(Math.abs(await press() - shut) < 0.05, 'and are shut again')
+  const again = await press()
+  assert.ok(Math.abs(again - shut) < 0.05, `and are shut again: ${shut} before, ${again} after`)
   await page.ask(`document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w', bubbles: true }))`)
   await new Promise(resolve => setTimeout(resolve, 800))
   assert.equal(await page.ask(`return nock3dViewer.walk.on || document.getElementById('walk').offsetWidth > 0`), false)

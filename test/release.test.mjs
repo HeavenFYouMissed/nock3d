@@ -14,7 +14,7 @@ const packed = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--ignore-sc
 const files = [packed].flat()[0].files.map(file => file.path)
 
 test('the package holds the notices, and each font its licence', () => {
-  for (const name of ['LICENSE', 'NOTICE', 'THIRD_PARTY.md', 'dist/NOTICES.txt', 'engine/vendor/manifold-3d/LICENSE', 'README.md', 'SECURITY.md', 'CONTRIBUTING.md', 'skills/nock3d/SKILL.md', 'dist/nock3d.js', 'dist/check.mjs']) assert.ok(files.includes(name), name)
+  for (const name of ['LICENSE', 'NOTICE', 'THIRD_PARTY.md', 'dist/NOTICES.txt', 'engine/vendor/manifold-3d/LICENSE', 'README.md', 'SECURITY.md', 'CONTRIBUTING.md', 'skills/nock3d/SKILL.md', 'dist/nock3d.js', 'dist/nock3d-cut.js', 'dist/check.mjs']) assert.ok(files.includes(name), name)
   const table = read('THIRD_PARTY.md')
   for (const font of files.filter(name => /\.(otf|ttf|woff2?)$/.test(name))) {
     assert.ok(table.includes(font) || table.includes(path.dirname(font) + '/'), `${font} is not in THIRD_PARTY.md`)
@@ -30,7 +30,7 @@ test('nothing of the maker\'s own computer is in it', () => {
 test('a bundle passed on by itself has the licences beside it', () => {
   const notices = read('dist/NOTICES.txt')
   for (const name of ['NOTICE', 'LICENSE', 'THIRD_PARTY.md', 'engine/vendor/manifold-3d/LICENSE']) assert.ok(notices.includes(read(name).trim()), name)
-  for (const name of ['nock3d.js', 'check.mjs']) assert.match(read(`dist/${name}`).slice(0, 300), /NOTICES\.txt/)
+  for (const name of ['nock3d.js', 'nock3d-cut.js', 'check.mjs']) assert.match(read(`dist/${name}`).slice(0, 300), /NOTICES\.txt/)
   for (const who of ['three.js', 'zod', 'manifold', 'Earcut']) assert.match(notices, new RegExp(who))
 })
 
@@ -59,4 +59,13 @@ test('nobody is told to install or link Nock3D for a model; a program of their o
 
 test('Earcut\'s own licence text is there, whole', () => {
   assert.match(read('THIRD_PARTY.md'), /ISC License\n\nCopyright \(c\) 2024, Mapbox\n\nPermission to use, copy, modify[\s\S]*?and this permission notice appear in all copies\.\n\nTHE SOFTWARE IS PROVIDED "AS IS"[\s\S]*?PERFORMANCE OF\nTHIS SOFTWARE\./)
+})
+
+test('the engine carries neither the cutter nor the checks\' sentences in other languages', () => {
+  for (const name of ['nock3d.js', 'check.mjs']) {
+    const text = read(`dist/${name}`)
+    assert.ok(!text.includes('AGFzbQ'), `${name} has a WebAssembly program in it`)
+    for (const said of ['ltige Eingabe', 'Entrada inv', 'Ongeldige']) assert.ok(!text.includes(said), `${name}: ${said}`)
+  }
+  assert.ok(read('dist/nock3d-cut.js').includes('AGFzbQ'))
 })

@@ -57,7 +57,7 @@ export async function tell (figure, lesson, { say = reading, light = () => {}, s
   for (const [n, step] of [...lesson.steps, {}].entries()) { // the empty one at the end puts the last names out
     if (stopped()) return
     const at = { step: from + n, last: false }
-    if (step.edits?.length) { const done = figure.apply(step.edits, at); if (!done.ok) console.warn(done.error) }
+    if (step.edits?.length) { const done = await figure.apply(step.edits, at); if (!done.ok) console.warn(done.error) }
     const names = (step.light ?? []).map(name => [find(figure.spec.parts, name)?.id, find(lesson.now.parts, name)?.label ?? name]).filter(([id]) => id !== undefined)
     const name = list => { if (list.length) figure.apply(list.map(([id, label]) => ({ op: 'change', id, set: { label } })), at) }
     name(names.map(([id]) => [id, null])) // one that is lit again gets its name anew

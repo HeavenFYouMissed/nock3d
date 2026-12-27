@@ -58,6 +58,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { BLUEPRINT, createStage, glassCss, graphiteCss, revealCurves } from './blueprint.mjs'
 import { runSteps } from './rebuild.mjs'
 import { allMotions, buildFigureSteps, createCaches, TooDetailed } from './build.mjs'
+import { awaitsCutting, editsAwaitCutting, loadCutting } from './cutting.mjs'
 import { applyEdits, diffSteps, withIds } from './edit.mjs'
 import { forkOf, freezeSpec } from './frozen.mjs'
 import { embedSnippet, figureToGLB } from './export.mjs'
@@ -282,6 +283,9 @@ export function mountFigure (el, spec, options = {}) {
   let constructions = 0
   let drawnDetail = 1 // less when the whole detail was over the cap on vertices
   let pending = null
+  // Mounted before the cutter was there (nobody waited for ready): built once to have something to hold, and again, cut, when it comes (recut).
+  let uncut = awaitsCutting(figureSpec)
+  let recutting = null
 
   /** Builds a figure version on the shared caches, with less detail if it is too heavy. Throws a plain Error. */
   const logged = new Set() // the parts' checks already written down ("moved Tail fin onto Fuselage", settle.mjs)
@@ -295,7 +299,7 @@ export function mountFigure (el, spec, options = {}) {
         const compactYaw = touchStage ? (figureIn.view?.yaw ?? Math.atan2(BLUEPRINT.camera.from[0], BLUEPRINT.camera.from[2]) / DEG) : null
         const built = yield * buildFigureSteps(figureIn, look, { detail, caches, pop: centre, compactYaw, engine: options.engine, before, least })
         for (const line of built.checkLog || []) {
-          if (logged.has(line)) continue
+          if (uncut || logged.has(line)) continue
           logged.add(line)
           try { (options.log || console.info)(`figure: ${line}`) } catch {}
         }
@@ -331,12 +335,14 @@ export function mountFigure (el, spec, options = {}) {
 
   // Sizes that set the look (hatch spacing, outline swell, wood grain) come from the first version, so an edit that
   // changes the figure's size does not make its cut face or grain jump.
-  const lookRadius = figure.radius
-  look.uHatch.value.set(FINISH.hatchSpacing * lookRadius * 2, figure.cut?.hatch === false ? 0 : FINISH.hatchStrength, 0)
-  look.uInkFreq.value = 6 / lookRadius
-  look.uGrain.value = 1 / (lookRadius * 0.09)
-
-  look.uDash.value.set(BLUEPRINT.dash.period * lookRadius * 2, BLUEPRINT.dash.duty)
+  const sizeLook = () => {
+    const lookRadius = figure.radius
+    look.uHatch.value.set(FINISH.hatchSpacing * lookRadius * 2, figure.cut?.hatch === false ? 0 : FINISH.hatchStrength, 0)
+    look.uInkFreq.value = 6 / lookRadius
+    look.uGrain.value = 1 / (lookRadius * 0.09)
+    look.uDash.value.set(BLUEPRINT.dash.period * lookRadius * 2, BLUEPRINT.dash.duty)
+  }
+  sizeLook()
 
   const shadow = createContactShadow({ opacity: tuning.shadowStrength, blur: tuning.shadowSoftness })
   const platformShadow = createContactShadow({ size: 256, opacity: tuning.shadowStrength * tuning.plateShadow, blur: tuning.shadowSoftness * 1.5, layer: PLATFORM_SHADOW_LAYER })
@@ -2226,6 +2232,7 @@ export function mountFigure (el, spec, options = {}) {
    */
   function prepare (edits, { steps: ahead } = {}) {
     if (disposed || !Array.isArray(edits) || !edits.length) return { ok: false }
+    if (editsAwaitCutting(ahead?.length ? ahead.flatMap(batch => batch.edits || []) : edits)) { loadCutting(); return { ok: false } } // the cutter, at least, is on its way
     dropPrepared(clock())
     const batches = Array.isArray(ahead) && ahead.length ? ahead : [{ edits, step: Math.max(beat, 0) }]
     let spec = figureSpec
@@ -2279,6 +2286,10 @@ export function mountFigure (el, spec, options = {}) {
   // independently. Queue that edit too, so it cannot replace a newer version.
   function apply (edits, options = {}) {
     if (pending) return pending.then(() => apply(edits, options))
+    if (editsAwaitCutting(edits)) { // the first cut in this page: its cutter is fetched, and later edits wait behind this one
+      pending = loadCutting().finally(() => { pending = null })
+      return pending.then(() => apply(edits, options))
+    }
     const steps = applySteps(edits, options)
     const result = runSteps(steps, options.pause && (async () => {
       await options.pause()
@@ -2289,12 +2300,12 @@ export function mountFigure (el, spec, options = {}) {
     return pending
   }
 
-  function * applySteps (edits, { left = null, step = null, last, arrival = false, written = false, hurry = null, radius = 0 } = {}) {
-    least = radius
+  function * applySteps (edits, { left = null, step = null, last, arrival = false, written = false, hurry = null, radius = 0, again = false } = {}) {
+    if (!again) least = radius
     if (disposed) return { ok: false, error: 'figure: it has been closed' }
     yield * readAhead(figureSpec) // checked once, a little at a time: the edits' own check is one long step
     const arrivalOrder = arrival && edits.length > 1 ? new Map() : null
-    const result = applyEdits(figureSpec, edits, { engineNext, arrivalOrder, beat: Number.isInteger(step) ? step : Math.max(beat, 0) })
+    const result = again ? { ok: true, figure: figureSpec } : applyEdits(figureSpec, edits, { engineNext, arrivalOrder, beat: Number.isInteger(step) ? step : Math.max(beat, 0) })
     if (!result.ok) return result
     yield
     if (result.explode && [].concat(edits).every(edit => edit.op === 'explode')) {
@@ -2307,7 +2318,7 @@ export function mountFigure (el, spec, options = {}) {
     const asked = (Array.isArray(edits) ? edits : []).filter(edit => edit?.op === 'view')
     const sansView = spec => JSON.stringify({ ...spec, view: null })
     // Only labels change (the last lines often name the parts): the words type in on the parts that stand, nothing is rebuilt.
-    const more = [].concat(edits).some(edit => ['add', 'remove', 'cut'].includes(edit?.op) || (edit?.op === 'change' && Object.keys(edit.set || {}).some(key => key !== 'label' && key !== 'name'))) // more than words, surely
+    const more = again || [].concat(edits).some(edit => ['add', 'remove', 'cut'].includes(edit?.op) || (edit?.op === 'change' && Object.keys(edit.set || {}).some(key => key !== 'label' && key !== 'name'))) // more than words, surely
     if (!more && !result.explode && !asked.length && labelsOnlyChange(figureSpec, result.figure)) {
       const now = clock()
       const words = labelsOf(result.figure)
@@ -2352,7 +2363,7 @@ export function mountFigure (el, spec, options = {}) {
     try {
       if (ready && clock() < ready.until) { next = ready.controller; prepared.delete(key); preparedHits++ }
       else if (arrival && !exploded && !result.explode && (yield * figure.appendSteps(figureSpec, result.figure))) next = figure
-      else next = yield * constructSteps(result.figure, [figure, ...leaving.map(old => old.controller), ...[...prepared.values()].map(entry => entry.controller)], figure)
+      else next = yield * constructSteps(result.figure, [figure, ...leaving.map(old => old.controller), ...[...prepared.values()].map(entry => entry.controller)], again ? null : figure)
     } catch (error) {
       return { ok: false, error: `edits refused, nothing changed: ${error.message}` }
     }
@@ -2376,13 +2387,13 @@ export function mountFigure (el, spec, options = {}) {
     // An edit on a part itself points at it: its name shows again (not on the parts of an object that moved).
     for (const id of diff.touched) pointedAt.set(id, now)
     // A new step's words: the names from before go, unless this step names them again (see NAMES_SHOWN).
-    if (step === null || step !== nameStep) { nameStep = step; steps++ }
+    if (!again && (step === null || step !== nameStep)) { nameStep = step; steps++ }
     editCount++
     for (const id of [...diff.added, ...diff.touched]) namedIn.set(id, { step: steps, edit: editCount })
     // The subject (SUBJECT_FADE): the objects this step brings, with the ones the camera already held (a wake behind a
     // boat, a second ship: the first thing never leaves the frame), else the ones it builds on or
     // moves. A piece streamed in later in the same step that brings another object adds it.
-    if (centre) {
+    if (centre && !again) {
       // Every real object on the stage is the subject (subjectBox): the camera's frame changes only when the box of all
       // of them does, never because a step works on one.
       const all = subjectIds(next)
@@ -2440,6 +2451,22 @@ export function mountFigure (el, spec, options = {}) {
     last = null
     wake()
     return { ok: true, added: [...diff.added], removed: [...diff.removed], changed: [...diff.changed], cut: diff.cutChanged, ...(asked.length ? { view: true } : {}), ...(result.mended?.length ? { mended: result.mended } : {}), ...(fork.length ? { fork } : {}) }
+  }
+
+  /** The model mounted before the cutter was there, built again with its cuts. Not shown until then: a part joined of others stands in as a block. */
+  function recut () {
+    canvas.style.visibility = 'hidden'
+    recutting = pending = loadCutting().then(() => {
+      uncut = false
+      if (disposed) return
+      const made = runSteps(applySteps([], { again: true }))
+      if (!made.ok) return tell(options.onFault, plainError(made.error, 'BAD_FIGURE'))
+      for (const old of leaving) old.controller.release() // nothing of the blocks in the next picture
+      leaving = []
+      sizeLook()
+      frameAgain()
+      renderNow() // the camera takes its place before anybody looks
+    }).finally(() => { canvas.style.visibility = ''; recutting = pending = null })
   }
 
   /** Starts the camera's move to the view the edits asked for (yaw and pitch as asked; zoom and target as now set). */
@@ -2670,6 +2697,7 @@ export function mountFigure (el, spec, options = {}) {
     if (samples != null && !(Number.isInteger(samples) && samples >= 1 && samples <= 1024)) throw plainError('picture.samples: is a whole number, 1 to 1024', 'BAD_PICTURE')
     checkLight(light)
     if (onParts != null) checkShare(onParts)
+    if (recutting) await recutting
     if (disposed || lost) throw plainError('figure: cannot draw a picture now (closed or the graphics context is lost)', 'NO_WEBGL')
     if (screens.has(figure)) {
       await screens.still(figure, motionTime) // the film on a screen, wound to this very moment
@@ -3437,5 +3465,6 @@ export function mountFigure (el, spec, options = {}) {
       camera
     }
   }
+  if (uncut) recut()
   return handle
 }

@@ -1,9 +1,7 @@
 // A part's name on the picture, as somebody who uses the engine by itself has it (the viewer shows no names).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import path from 'node:path'
-import { ROOT } from '../tools/modules.mjs'
-import { ensureBuilt } from '../tools/build.mjs'
+import { engineFiles, ensureBuilt } from '../tools/build.mjs'
 import { findBrowser, runPage } from '../tools/browser.mjs'
 
 let browser = null
@@ -14,7 +12,7 @@ test('a name taken away while it is on show goes, and the picture moves on', { s
   let seen
   await runPage({
     seconds: 100,
-    files: { '/engine.js': path.join(ROOT, 'dist/nock3d.js') },
+    files: { ...engineFiles('/engine.js') },
     script: `
       const { mountFigure } = await import('/engine.js')
       const figure = mountFigure(box, { title: 'Wheel', parts: [{ name: 'Base', shape: 'box', size: [2, 0.2, 2], at: [0, 0.1, 0] }] }, { place: 'centre', look: 'colour' })

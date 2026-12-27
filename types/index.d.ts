@@ -178,7 +178,7 @@ export interface MountedFigure {
   /** Every part that appears on this beat or before it is shown. `left`: milliseconds over which they arrive. */
   setBeat (beat: number, options?: { left?: number }): void
   setMode (look: Look | 'color'): { ok: true, mode: Look } | Refused
-  /** Changes the model in place. A promise while an earlier change is still being built, or with `pause`. */
+  /** Changes the model in place. A promise while an earlier change is still being built, with `pause`, or while the page's first cut waits for its file. */
   apply (edits: Edit | Edit[], options?: ApplyOptions): Applied | Promise<Applied>
   /** Builds ahead what edits will need, so that nothing hitches when they are applied. */
   prepare (edits: Edit[], options?: { steps?: Array<{ edits: Edit[], step?: number }> }): { ok: boolean, versions?: number }
@@ -287,6 +287,13 @@ export interface MountedFigure {
 export function mountFigure (element: HTMLElement, model: Model, options?: MountOptions): MountedFigure
 
 /**
+ * Resolves when what a model needs is there: solids are cut by a file of its own, `nock3d-cut.js` beside `nock3d.js`, fetched
+ * the first time a model has a cut. Call it before mountFigure. Without it such a model shows a moment later, and `cuts` is
+ * complete only then. Never rejects: where the file cannot be had, parts are shown uncut and `cuts` says why.
+ */
+export function ready (model: unknown): Promise<void>
+
+/**
  * Names a picture (a data: or blob: address) for land made from it: `board: { terrain: { picture: name } }`, bright is high.
  * False when it is not a picture that is already in the page.
  */
@@ -297,11 +304,11 @@ export function roomOf (model: unknown): Vec3[]
 
 /** Whether a part, or anything in it, is cut, joined or intersected. */
 export function hasCuts (part: Part): boolean
-/** Makes every cut of a checked model once, with nothing drawn. */
+/** Makes every cut of a checked model once, with nothing drawn. In a page, after `ready`. */
 export function checkCuts (figure: Figure): CutReport[]
 /** A report as one line of plain words. */
 export function cutLine (report: CutReport): string
-/** Whether solids can be cut here. */
+/** Whether solids can be cut here, now: in a page, once a model with a cut has been made `ready`. */
 export function cuttingHere (): boolean
 /** Forgets every finished cut. */
 export function forgetCuts (): void

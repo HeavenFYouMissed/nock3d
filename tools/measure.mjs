@@ -4,8 +4,7 @@
 // second the page really shows (never more than the screen's own rate) and the time one frame takes to pose and draw,
 // waited for on the graphics card.
 import path from 'node:path'
-import { ROOT } from './modules.mjs'
-import { ensureBuilt } from './build.mjs'
+import { engineFiles, ensureBuilt } from './build.mjs'
 import { runPage } from './browser.mjs'
 import { readModel } from './read-model.mjs'
 
@@ -23,10 +22,11 @@ for (const copies of rest.length ? rest.map(Number) : [1, 2]) {
   const figure = copies === 1 ? model : { ...model, parts: Array.from({ length: copies }, (_, k) => ({ name: `copy ${k}`, at: [(k % side) * step, 0, Math.floor(k / side) * step], group: named(model.parts, k) })) }
   await runPage({
     seconds: 600,
-    files: { '/nock3d.js': path.join(ROOT, 'dist/nock3d.js'), '/model.json': { json: figure } },
+    files: { ...engineFiles(), '/model.json': { json: figure } },
     script: `
-      const { mountFigure } = await import('/nock3d.js')
+      const { mountFigure, ready } = await import('/nock3d.js')
       const spec = await (await fetch('/model.json')).json()
+      await ready(spec)
       const t = performance.now()
       const f = mountFigure(box, spec, { look: 'colour', place: 'centre', reducedMotion: false, limits: ${JSON.stringify(OPEN)}, instant: true, log: () => {} })
       const mount = performance.now() - t
