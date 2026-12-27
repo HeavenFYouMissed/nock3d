@@ -14,7 +14,7 @@
 //     down into its holes on its beat, a wire's ends seat one after the other.
 // Every generated id comes from the part's own id and role, and nothing depends on when the figure is read, so an
 // edit re-pops only what it changed.
-import { z } from 'zod'
+import * as z from 'zod'
 import {
   BOARDS, BOARD_KINDS, BREADBOARD, HARDWARE_KINDS, JUMPER, LED_COLORS, LED_MA, P, PARTS, WIRE_COLORS,
   boardPins, buildBoard, buildBreadboard, framePoint, holeLocal, holeName, ledColor, maker, ohmsText, railIndexNear,

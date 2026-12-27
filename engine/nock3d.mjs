@@ -3,8 +3,9 @@ import { roomCorners } from './renderer/sheets/figure3d/build.mjs'
 import { parseFigure } from './renderer/sheets/figure3d/schema.mjs'
 
 export { mountFigure, nameTerrainPicture } from './renderer/sheets/figure3d/index.mjs'
-export { checkCuts, cutLine, hasCuts } from './renderer/sheets/figure3d/cut-check.mjs'
-export { cuttingHere, forgetCuts } from './renderer/sheets/figure3d/solid.mjs'
+export { checkCuts, cutLine } from './renderer/sheets/figure3d/cut-check.mjs'
+export { cuttingHere, hasCuts, ready } from './renderer/sheets/figure3d/cutting.mjs'
+export { forgetCuts } from './renderer/sheets/figure3d/solid.mjs'
 export * from './check.mjs'
 export { buildAssembly } from './renderer/sheets/figure3d/assembly-check.mjs'
 

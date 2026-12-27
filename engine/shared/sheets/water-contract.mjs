@@ -1,5 +1,5 @@
 // Water assemblies use explicit cavities and a local +Y vertical. No inference from a transparent mesh.
-import { z } from 'zod'
+import * as z from 'zod'
 
 const length = z.number().finite().min(0.02).max(100)
 const fraction = z.number().finite().min(0).max(1)

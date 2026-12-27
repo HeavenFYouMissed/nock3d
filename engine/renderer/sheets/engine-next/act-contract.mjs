@@ -1,5 +1,5 @@
 // The builder, paper replay and renderer use the same literal data. No Three or clock here.
-import { z } from 'zod'
+import * as z from 'zod'
 
 const name = z.string().trim().min(1).max(60)
 const n = z.number().finite().min(-10000).max(10000)

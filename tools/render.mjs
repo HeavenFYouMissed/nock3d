@@ -1,7 +1,7 @@
 // render.mjs — pictures and GLB files of a model, drawn in a hidden browser.
 import path from 'node:path'
 import { ROOT } from './modules.mjs'
-import { ensureBuilt } from './build.mjs'
+import { engineFiles, ensureBuilt } from './build.mjs'
 import { runPage } from './browser.mjs'
 import { filmsFor } from '../viewer/film-file.mjs'
 
@@ -34,9 +34,9 @@ export async function renderModel (model, { file: from, views = [], shots = [], 
   let report = {}
   await runPage({
     seconds,
-    files: { ...screens.files, '/shots.mjs': path.join(ROOT, 'viewer/web/shots.mjs'), '/nock3d.js': path.join(ROOT, 'dist/nock3d.js'), '/job.json': { json: { films: screens.films, model, views, shots, glb, limits, look, picture: { width, height, background, labels, light, samples, partShadows, shadows, lamps } } } },
+    files: { ...screens.files, '/shots.mjs': path.join(ROOT, 'viewer/web/shots.mjs'), ...engineFiles(), '/job.json': { json: { films: screens.films, model, views, shots, glb, limits, look, picture: { width, height, background, labels, light, samples, partShadows, shadows, lamps } } } },
     script: `
-      const { mountFigure } = await import('/nock3d.js')
+      const { mountFigure, ready } = await import('/nock3d.js')
       const { films, model, views, shots, glb, limits, look, picture } = await (await fetch('/job.json')).json()
       const { filmCamera, openLens, shotPath } = await import('/shots.mjs')
       const mended = []
@@ -51,6 +51,7 @@ export async function renderModel (model, { file: from, views = [], shots = [], 
         const a = yaw * Math.PI / 180, p = pitch * Math.PI / 180, ahead = [-Math.sin(a) * Math.cos(p), -Math.sin(p), -Math.cos(a) * Math.cos(p)]
         return { position: from, target: from.map((v, i) => v + ahead[i]), distance: 1, yaw, pitch, fov, zoom, near: whole.far * 2e-4, far: whole.far }
       }
+      await ready(model)
       const started = performance.now()
       const figure = mountFigure(box, model, { look, place: 'centre', reducedMotion: false, limits, shadow: picture.shadows, lamps: picture.lamps, instant: true, refine: false, checkShaders: true, films: { url: name => films[name], sought: true }, onMended: list => mended.push(...list), log: () => {} })
       const build = performance.now() - started

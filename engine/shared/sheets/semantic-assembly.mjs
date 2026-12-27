@@ -1,5 +1,5 @@
 // semantic-assembly.mjs — what a wing says about itself (its outline and the flaps along its trailing edge), checked.
-import { z } from 'zod'
+import * as z from 'zod'
 
 const positive = z.number().finite().positive().max(1000)
 const coordinate = z.number().finite().min(-1000).max(1000)

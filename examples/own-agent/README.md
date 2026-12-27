@@ -28,11 +28,12 @@ import { think } from './own-agent.mjs'
 const lesson = await think(messages => yourModel(prompt, messages), 'How does a jet engine work?', before)
 
 // in your page. `box` is any element with a size; behind the model it is see-through.
-import { mountFigure } from 'nock3d'
+import { mountFigure, ready } from 'nock3d'
 import { place, tell } from './own-agent.mjs'
 import { spotlight } from './light.mjs'
 let figure
 const light = spotlight(box, () => figure)
+await ready(lesson.model)
 figure = place(box, lesson, mountFigure, figure)
 await tell(figure, lesson, { light, say: words => yourVoice(words) })
 ```
@@ -40,6 +41,7 @@ await tell(figure, lesson, { light, say: words => yourVoice(words) })
 - **`say`** starts your voice and gives a promise that ends when the words have been heard. The next step waits for it.
 - **`before`** is the lesson on screen, or null. With it, "paint it blue" changes the model that stands there.
 - **`stopped`**, also for `tell`: a function that says true once the person has closed it. `figure.dispose()` clears the canvas.
+- **`ready`** fetches what cuts solids, `nock3d-cut.js`, when the model has a cut. That file goes wherever `nock3d.js` goes.
 - A page without a bundler finds `nock3d` by an import map: see `index.html`.
 
 What the language model writes is data. It is parsed as JSON, checked with `nock3d/check`, and what is wrong goes back to it, twice

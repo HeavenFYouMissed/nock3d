@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import './own-package.mjs'
+import { engineFiles } from './build.mjs'
 import { ROOT } from './modules.mjs'
 import { runPage } from './browser.mjs'
 import { readGround, readWalk } from './walk/ground.mjs'
@@ -44,11 +45,12 @@ async function passersBy (model, shots, names, room, seconds) {
   let found = []
   await runPage({
     seconds, width: 400, height: 300,
-    files: { '/nock3d.js': path.join(ROOT, 'dist/nock3d.js'), '/shots.mjs': path.join(ROOT, 'viewer/web/shots.mjs'), '/job.json': { json: { model: { ...model, detail: 'low' }, shots, names, room } } },
+    files: { ...engineFiles(), '/shots.mjs': path.join(ROOT, 'viewer/web/shots.mjs'), '/job.json': { json: { model: { ...model, detail: 'low' }, shots, names, room } } },
     script: `
-      const { mountFigure } = await import('/nock3d.js')
+      const { mountFigure, ready } = await import('/nock3d.js')
       const { shotPath } = await import('/shots.mjs')
       const { model, shots, names, room } = await (await fetch('/job.json')).json()
+      await ready(model)
       const figure = mountFigure(box, model, { look: 'colour', place: 'centre', reducedMotion: false, instant: true, refine: false, log: () => {} })
       figure.setBeat(1e6)
       figure.debug.drawAll()

@@ -29,6 +29,7 @@ import { RANGE } from '../../../shared/sheets/line-pacer.mjs'
 import { includeDepthSlices, includeGeometry, liesInside } from './framing-points.mjs'
 import { approxRadius, buildGeometry, geometryKey, PartTooDetailed, roughBox, segmentsFor, shapeAxis, shapeEdges, shapeParams, sharpParams } from './shapes.mjs'
 import { createSolids } from './solid-parts.mjs'
+import { cuttingHere } from './cutting.mjs'
 import { castsShadow, disposeMaterial, makeHoleStencil, makeInk, makeSurface } from './materials.mjs'
 import { makePatternDepth, patternPaint, patternReach, wornBy, wornEdges } from './patterns.mjs'
 import { PATTERNS, readPattern } from './pattern-kinds.mjs'
@@ -601,7 +602,7 @@ export function * buildFigureSteps (figure, look, { detail = 1, caches = null, s
     let geometry = geometries.get(key)
     if (geometry) return geometry
     try { geometry = solids.shapeOf(node, length, f, key, () => { const { solid, ...plain } = node; return geometryFor(solid.of ? { ...plain, solid: solid.of } : plain, length) }) } catch (error) { throw error instanceof PartTooDetailed ? new TooDetailed(error.vertices) : error }
-    geometries.set(key, geometry)
+    if (cuttingHere()) geometries.set(key, geometry) // else it is uncut for now (cutting.mjs)
     return geometry
   }
   /** Whether a part draws its form lines: a body that matters (not a crowd's piece, a traveller or a thin rod). */

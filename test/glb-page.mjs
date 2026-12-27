@@ -2,7 +2,7 @@
 // with three's own GLTFLoader, plays every clip with an AnimationMixer and compares each part with the engine's own.
 import { AnimationMixer, Box3, LoopOnce, Matrix4, Vector3 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { mountFigure } from '../engine/nock3d.mjs'
+import { mountFigure, ready } from '../engine/nock3d.mjs'
 
 const corners = box => Array.from({ length: 8 }, (_, k) => new Vector3(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z))
 /** The eight corners of a shape, placed: what tells two poses apart, a turn included. */
@@ -12,6 +12,7 @@ const placed = (geometry, matrix) => { geometry.boundingBox || geometry.computeB
 const plain = name => name.replace(/\s/g, '_').replace(/[[\].:/]/g, '')
 
 export async function compare (box, model, { times }) {
+  await ready(model)
   const figure = mountFigure(box, model, { look: 'colour', place: 'centre', reducedMotion: false, instant: true, log: () => {} })
   figure.setBeat(1e6); figure.debug.drawAll(); figure.debug.setReveal(1)
   const started = performance.now()

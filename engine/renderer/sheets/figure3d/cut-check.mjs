@@ -1,10 +1,8 @@
 // cut-check.mjs — every cut part of a checked figure cut once, with nothing drawn (it runs in Node): what `nock3d check` says.
 import { buildFigure, createCaches } from './build.mjs'
 import { createLook } from './materials.mjs'
+import { hasCuts } from './cutting.mjs'
 import { withIds } from './edit.mjs'
-
-/** Whether a part, or anything in it, is cut, joined or intersected. */
-export const hasCuts = node => Boolean(node.solid) || Boolean(node.group?.some(hasCuts))
 
 /** `figure`: parseFigure's figure. → the reports of its cut parts (solid.mjs carve), in the order written. */
 export function checkCuts (figure) {

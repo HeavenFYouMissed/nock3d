@@ -38,7 +38,7 @@ const HALF = 60 // ms an unreadable file gets to be written on (an editor writes
 const PICTURE = 3_000_000 // characters of a message with its picture
 const POLL = 1000 // ms between looks at the files' times, for the changes a watcher misses
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.otf': 'font/otf' }
-// wasm-unsafe-eval: cutting is a WebAssembly module, inside engine.js
+// wasm-unsafe-eval: cutting is a WebAssembly module, inside nock3d-cut.js
 const POLICY = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' blob:; media-src 'self' blob:; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 const firstThere = names => names.map(name => path.join(HERE, name)).find(name => fs.existsSync(name)) || null
@@ -241,7 +241,8 @@ export async function serve ({ modelPath, port, open = false, history: home, tal
       response.setHeader('content-encoding', 'gzip')
       return send(response, 200, 'application/json; charset=utf-8', packed, method)
     }
-    const name = address === '/engine.js' ? engine || engineFile() : pages.get(address)
+    const built = engine || engineFile()
+    const name = address === '/engine.js' ? built : address === '/nock3d-cut.js' ? built && path.join(path.dirname(built), 'nock3d-cut.js') : pages.get(address)
     if (!name) return json(response, 404, { error: address === '/engine.js' ? 'the engine is not built yet (dist/nock3d.js)' : 'not here' })
     if (address === '/') { // the page carries its key; a page from elsewhere cannot read it
       return fs.readFile(name, 'utf8', (error, body) => error ? json(response, 404, { error: 'not here' }) : send(response, 200, TYPES['.html'], body.replace('name="key" content=""', `name="key" content="${talk?.pageKey || ''}"`), method))

@@ -1,5 +1,5 @@
 // page.mjs: the model floating over whatever lies behind this page. Turn it with the mouse; Escape closes it.
-import { mountFigure } from 'nock3d'
+import { mountFigure, ready } from 'nock3d'
 import { check, place, tell } from './own-agent.mjs'
 import { spotlight } from './light.mjs'
 
@@ -21,6 +21,7 @@ async function show (get) {
   document.body.classList.add('busy')
   try {
     const next = await get()
+    await ready(next.model)
     if (stopped()) return
     figure = place(stage, next, mountFigure, figure, { reserve: () => ({ top: 40, bottom: innerHeight - caption.getBoundingClientRect().bottom + 64 }) })
     lesson = next

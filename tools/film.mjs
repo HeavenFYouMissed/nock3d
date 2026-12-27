@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { ROOT } from './modules.mjs'
-import { ensureBuilt } from './build.mjs'
+import { engineFiles, ensureBuilt } from './build.mjs'
 import { direct } from '../helpers/acting.mjs'
 import { runPage } from './browser.mjs'
 import { fileNames } from './file-names.mjs'
@@ -86,7 +86,7 @@ export async function filmModel (model, shots, {
     await runPage({
       seconds: seconds ?? 120 + plan.length * 20,
       files: {
-        ...screens.files, '/nock3d.js': path.join(ROOT, 'dist/nock3d.js'), '/shots.mjs': path.join(ROOT, 'viewer/web/shots.mjs'),
+        ...screens.files, ...engineFiles(), '/shots.mjs': path.join(ROOT, 'viewer/web/shots.mjs'),
         '/job.json': { json: {
           films: screens.films, model, shots, plan, ends: [...ends.keys()], fps, limits, frames, track,
           browser: !encoder || encoder === 'browser', lit: heroView(model),
@@ -95,11 +95,12 @@ export async function filmModel (model, shots, {
         } }
       },
       script: `
-        const { mountFigure } = await import('/nock3d.js')
+        const { mountFigure, ready } = await import('/nock3d.js')
         const { filmCamera, openLens, shotPath } = await import('/shots.mjs')
         const { films, model, shots, plan, ends, fps, limits, frames, track, browser, lit: view, planned, picture } = await (await fetch('/job.json')).json()
         const { width, height } = picture
         const mended = [], ways = shots.map(shotPath), last = new Set(ends)
+        await ready(model)
         const started = performance.now()
         const figure = mountFigure(box, model, { look: 'colour', place: 'centre', reducedMotion: false, limits, shadow: picture.shadows, lamps: picture.lamps, instant: true, refine: false, films: { url: name => films[name], sought: true }, onMended: list => mended.push(...list), log: () => {} })
         const ms = { build: Math.round(performance.now() - started) }

@@ -1,10 +1,8 @@
 // A turntable (a spin with `rests`): it stops for whoever points at what it carries or has a door of it open.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import path from 'node:path'
 import { runPage } from '../tools/browser.mjs'
-import { ensureBuilt } from '../tools/build.mjs'
-import { ROOT } from '../tools/modules.mjs'
+import { engineFiles, ensureBuilt } from '../tools/build.mjs'
 import { NO_CARD } from '../viewer/test/card.mjs'
 import { browserHere } from './hidden.mjs'
 
@@ -18,7 +16,7 @@ test('a turntable stops for a pointer on its car and for an open door, and turns
   await ensureBuilt()
   let turned = null
   await runPage({
-    seconds: 80, files: { '/nock3d.js': path.join(ROOT, 'dist/nock3d.js'), '/model.json': { json: model } },
+    seconds: 80, files: { ...engineFiles(), '/model.json': { json: model } },
     script: `
       const { mountFigure } = await import('/nock3d.js')
       const figure = mountFigure(box, await (await fetch('/model.json')).json(), { look: 'colour', place: 'centre', instant: true })

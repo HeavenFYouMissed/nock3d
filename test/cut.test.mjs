@@ -1,12 +1,11 @@
 // Cutting, joining and keeping what is common: what each part comes to, and what is said when it cannot be done.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ensureBuilt } from '../tools/build.mjs'
+import { engineFiles, ensureBuilt } from '../tools/build.mjs'
 import { renderModel } from '../tools/render.mjs'
 import { runPage } from '../tools/browser.mjs'
-import path from 'node:path'
-import { ROOT } from '../tools/modules.mjs'
 import { browserHere, compareGLB } from './hidden.mjs'
+import { readPNG } from './png.mjs'
 
 await ensureBuilt()
 const { checkCuts, forgetCuts, parseFigure, strayWords } = await import('../dist/nock3d.js')
@@ -141,10 +140,12 @@ test('a cut part moves, is found by name and goes into a GLB with its cut in its
 test('an edit cuts again and tells what came of it; the part keeps its name', browser, async () => {
   let said = null
   await runPage({
-    seconds: 120, files: { '/nock3d.js': path.join(ROOT, 'dist/nock3d.js'), '/job.json': { json: turning } },
+    seconds: 120, files: { ...engineFiles(), '/job.json': { json: turning } },
     script: `
-      const { mountFigure } = await import('/nock3d.js')
-      const figure = mountFigure(box, await (await fetch('/job.json')).json(), { look: 'colour', place: 'centre', reducedMotion: false, instant: true, log: () => {} })
+      const { mountFigure, ready } = await import('/nock3d.js')
+      const model = await (await fetch('/job.json')).json()
+      await ready(model)
+      const figure = mountFigure(box, model, { look: 'colour', place: 'centre', reducedMotion: false, instant: true, log: () => {} })
       const rotor = () => figure.cuts.find(cut => cut.part === 'Rotor')
       const out = { first: rotor().holes }
       const hole = count => [{ shape: 'cylinder', axis: 'z', radius: 0.1, height: 1, at: [0.6, 0, 0], around: { count, axis: 'z' } }]
@@ -166,4 +167,57 @@ test('an edit cuts again and tells what came of it; the part keeps its name', br
   assert.match(said.lost.join(), /"Lost" misses/)
   assert.ok(['Rotor', 'Case', 'Rack', 'Left plate'].every(name => said.names.includes(name)), said.names.join())
   assert.equal(said.rack.done, true)
+})
+
+/** What a page fetched and drew, mounted without waiting for `ready` unless told. `files`: the engine as that page finds it. */
+async function mounted (model, { files = engineFiles(), wait = false, after = '' } = {}) {
+  let said = null, picture = null
+  await runPage({
+    seconds: 120, width: 480, height: 360, files: { ...files, '/job.json': { json: model } },
+    script: `
+      const { cuttingHere, mountFigure, ready } = await import('/nock3d.js')
+      const model = await (await fetch('/job.json')).json()
+      if (${wait}) await ready(model)
+      const figure = mountFigure(box, model, { look: 'colour', place: 'centre', reducedMotion: false, instant: true, refine: false, log: () => {} })
+      figure.setBeat(1e6); figure.debug.drawAll(); figure.debug.setReveal(1); figure.setTime(0)
+      const answer = await (${after || '() => null'})(figure)
+      await send('picture', await figure.exportImage({ width: 480, height: 360, samples: 1, yaw: -40, pitch: 20 }))
+      await send('result', { answer, here: cuttingHere(), cuts: figure.cuts.map(({ part, done, holes, pieces, triangles, problems }) => ({ part, done, holes, pieces, triangles, problems })), fetched: performance.getEntriesByType('resource').map(entry => new URL(entry.name).pathname) })
+      figure.dispose()`,
+    onSend: (name, body) => { if (name === 'picture') picture = readPNG(body); else said = { picture, ...JSON.parse(body) } }
+  })
+  return said
+}
+const CUTTER = '/nock3d-cut.js'
+
+test('what cuts solids is fetched for a model with a cut, and for no other', browser, async () => {
+  const plain = await mounted({ title: 'Plain', parts: [block()] }, { wait: true })
+  assert.deepEqual([plain.fetched.includes(CUTTER), plain.here], [false, false])
+  // The first cut may come with an edit: later edits wait behind it.
+  const edited = await mounted({ title: 'Plain', parts: [block()] }, {
+    after: `async figure => {
+      const first = figure.apply([{ op: 'change', id: 'Block', set: { cut: [{ shape: 'cylinder', radius: 0.1, height: 3 }] } }])
+      const second = figure.apply([{ op: 'change', id: 'Block', set: { color: '#336699' } }])
+      return [(await first).ok, (await second).ok, figure.spec.parts[0].color, figure.debug.meshes()[0].geometry.index.count > 36]
+    }`
+  })
+  assert.ok(edited.fetched.includes(CUTTER))
+  assert.deepEqual(edited.answer, [true, true, '#336699', true])
+})
+
+test('a model mounted before its cutter is there comes to the same picture', browser, async () => {
+  const [waited, early] = [await mounted(turning, { wait: true }), await mounted(turning)]
+  assert.deepEqual(waited.cuts.map(cut => cut.done), [true, true, true])
+  assert.deepEqual(early.cuts, waited.cuts)
+  const { width, height } = waited.picture
+  let off = 0
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) { const a = early.picture.at(x, y), b = waited.picture.at(x, y); for (let k = 0; k < 4; k++) off = Math.max(off, Math.abs(a[k] - b[k])) }
+  assert.ok(off <= 8, `the two pictures differ by ${off} of 255`)
+})
+
+test('without the cutter\'s file a model still shows, uncut, and says why', browser, async () => {
+  const { [CUTTER]: _, ...files } = engineFiles()
+  const said = await mounted({ title: 'T', parts: [block({ cut: [{ shape: 'cylinder', radius: 0.1, height: 3 }] })] }, { files, wait: true })
+  assert.equal(said.cuts[0].done, false)
+  assert.match(said.cuts[0].problems.join(), /cutting is not available here \(.*nock3d-cut\.js/)
 })

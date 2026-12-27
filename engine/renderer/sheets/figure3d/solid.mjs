@@ -1,5 +1,5 @@
 // solid.mjs — real cutting: one closed solid out of a part and the shapes cut from it, joined to it or kept in common
-// with it. Built on the vendored solid kernel (engine/vendor/manifold-3d, Apache-2.0). No WebGL: it runs in Node.
+// with it. Built on the vendored solid kernel (engine/vendor/manifold-3d, Apache-2.0), which cutting.mjs fetches. No WebGL: it runs in Node.
 //
 // What a part says (schema.mjs readSolid): solid: { join, intersect, cut }, each a list of parts written in the part's own
 // space, as a group's children are in the group's. They work in that order: join, then intersect, then cut. A cutter may be a
@@ -9,18 +9,9 @@
 // What comes back is an ordinary shape (position, normal, uv, inkNormal, its lines) and a report in plain words: open, missed,
 // nothing left, in pieces. A cut that cannot be done gives back the part uncut, with the reason; it never throws one.
 import { BufferAttribute, BufferGeometry, Matrix3, Matrix4, Vector3 } from 'three'
-import startKernel from '../../../vendor/manifold-3d/manifold.mjs'
-import kernelText from '../../../vendor/manifold-3d/manifold-wasm.mjs'
 import { BLUEPRINT, buildEdges } from './blueprint.mjs'
+import { cuttingFault, cuttingHere, kernelNow } from './cutting.mjs'
 import { addInkNormals, PartTooDetailed } from './shapes.mjs'
-
-// Started once, as the engine loads (about 10 ms), so building a figure stays one plain step.
-let kernel = null
-let kernelFault = ''
-try {
-  kernel = await startKernel({ wasmBinary: Uint8Array.from(atob(kernelText), c => c.charCodeAt(0)) })
-  kernel.setup()
-} catch (error) { kernel = null; kernelFault = String(error?.message || error).split('\n')[0] }
 
 /** The most points one cut part may have; past it the figure is built again at a lower detail. */
 export const SOLID_VERTICES = 400_000
@@ -102,6 +93,7 @@ const around = boxes => ({ min: [0, 1, 2].map(k => Math.min(...boxes.map(b => b.
 
 /** A closed solid in the kernel, or { open } (the edges with no partner) when the shape is not one. */
 function solidFrom (mesh, tinted) {
+  const kernel = kernelNow()
   const n = mesh.points.length / 3
   const width = tinted ? 12 : 8
   const properties = new Float32Array(n * width)
@@ -188,7 +180,8 @@ function geometryFrom ({ points, normals, uvs, tints, corners }) {
 export function carve ({ name, body, steps, at = null, through = false, quick = false }) {
   const report = { part: name, done: false, closed: null, problems: [], notes: [], cutters: 0, copies: 0, missed: [], pieces: null, holes: null, triangles: 0, empty: false }
   const problem = text => report.problems.push(`"${name}": ${text}`)
-  if (!kernel) { problem(`cutting is not available here (${kernelFault || 'its program did not start'}); shown uncut`); return { mesh: null, report } }
+  const kernel = kernelNow()
+  if (!kernel) { problem(`cutting is not available here (${cuttingFault() || 'its program is not loaded: await ready(model) first'}); shown uncut`); return { mesh: null, report } }
   const bin = []
   const keep = solid => { bin.push(solid); return solid }
   try {
@@ -420,12 +413,13 @@ function easeMouths (solid, mesh, rims, tints, tinted, most, keep) {
     if (made.solid) cutters.push(keep(made.solid))
   }
   if (!cutters.length) return null
-  const eased = keep(kernel.Manifold.difference([solid, ...cutters]))
+  const { Manifold } = kernelNow()
+  const eased = keep(Manifold.difference([solid, ...cutters]))
   if (eased.isEmpty()) return null
   // Two mouths that nearly touch leave crumbs between them: nothing anyone asked for.
   const pieces = eased.decompose().map(keep)
   const whole = pieces.length > 1 ? pieces.filter(piece => piece.volume() > eased.volume() * 1e-3) : pieces
-  return { solid: whole.length === pieces.length ? eased : keep(kernel.Manifold.union(whole)) }
+  return { solid: whole.length === pieces.length ? eased : keep(Manifold.union(whole)) }
 }
 
 const least = box => Math.min(...box.min.map((v, k) => box.max[k] - v))
@@ -449,6 +443,7 @@ function prouder (geometry, matrix, size) {
  * → { geometry, report }: geometry is plain()'s own when nothing was cut.
  */
 export function carved (key, { name, at }, make, plain) {
+  if (!cuttingHere()) return { geometry: plain(), report: { ...carve(make(false)).report, ms: 0, kept: false } } // not kept: it may be cut yet
   let known = kept.get(key)
   // A sentence about a cutter in the wrong place names the part's own place: said again when the part has moved.
   if (known && (known.at !== at || known.report.part !== name) && known.report.problems.length) { kept.delete(key); keptBytes -= known.bytes; known = null }
@@ -495,4 +490,3 @@ export function shapeFrom ({ mesh, edges = null }) {
 
 /** For the tests and the measurements: forget every finished cut. */
 export function forgetCuts () { kept.clear(); keptBytes = 0 }
-export const cuttingHere = () => Boolean(kernel)
