@@ -240,13 +240,17 @@ test('the sports car: its button is there from the start, opens it and shuts it,
   const host = await hostSite(path.join(out, 'site')), page = await openPage(`${host.url}scenes/sports-car/`, { width: 1000, height: 700 })
   t.after(async () => { await page.close(); await host.close() })
   if (page.software) return t.skip('no graphics card here')
+  // The doors move on the engine's clock, which falls behind the wall's where frames are slow.
+  const clock = 'nock3dViewer.scene.figure.debug.motionSeconds'
   // Until its first frame has played, the car measures 0.095 narrower than it stands.
-  await page.waitFor(`${stands} && !document.getElementById('press').disabled && nock3dViewer.scene.figure.debug.motionSeconds > 0`, 'the car')
+  await page.waitFor(`${stands} && !document.getElementById('press').disabled && ${clock} > 0`, 'the car')
   const wide = `return Math.max(...nock3dViewer.scene.corners().map(point => Math.abs(point[2])))`, shut = await page.ask(wide)
-  const press = async () => { await page.ask(`document.getElementById('press').click()`); await new Promise(resolve => setTimeout(resolve, 2500)); return page.ask(wide) }
-  assert.ok(await press() > shut + 0.3, 'the doors stand out')
+  const press = async () => { const from = await page.ask(`document.getElementById('press').click(); return ${clock}`); await page.waitFor(`return ${clock} > ${from + 2}`, 'the doors have had their time'); return page.ask(wide) }
+  const open = await press()
+  assert.ok(open > shut + 0.3, `the doors stand out: ${shut} shut, ${open} open`)
   assert.equal(await page.ask(`return document.getElementById('press').textContent`), 'Shut it')
-  assert.ok(Math.abs(await press() - shut) < 0.05, 'and are shut again')
+  const again = await press()
+  assert.ok(Math.abs(again - shut) < 0.05, `and are shut again: ${shut} before, ${again} after`)
   await page.ask(`document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w', bubbles: true }))`)
   await new Promise(resolve => setTimeout(resolve, 800))
   assert.equal(await page.ask(`return nock3dViewer.walk.on || document.getElementById('walk').offsetWidth > 0`), false)
