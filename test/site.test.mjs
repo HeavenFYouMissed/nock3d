@@ -242,10 +242,13 @@ test('the sports car: its button is there from the start, opens it and shuts it,
   if (page.software) return t.skip('no graphics card here')
   // The doors move on the engine's clock, which falls behind the wall's where frames are slow.
   const clock = 'nock3dViewer.scene.figure.debug.motionSeconds'
-  // Until its first frame has played, the car measures 0.095 narrower than it stands.
-  await page.waitFor(`${stands} && !document.getElementById('press').disabled && ${clock} > 0`, 'the car')
+  // Its pieces grow into place, and one that has no size yet is not measured: the doors come late, and are its widest.
+  const grown = 'nock3dViewer.scene.corners().length === 8 * nock3dViewer.scene.figure.debug.starts().reduce((all, part) => all + part.sides * part.starts.length, 0)'
+  await page.waitFor(`${stands} && !document.getElementById('press').disabled && ${grown}`, 'the car')
+  const moved = async () => { const from = await page.ask(`return ${clock}`); await page.waitFor(`return ${clock} > ${from + 2}`, 'two seconds of moving') }
+  await moved() // the last of them has its full size
   const wide = `return Math.max(...nock3dViewer.scene.corners().map(point => Math.abs(point[2])))`, shut = await page.ask(wide)
-  const press = async () => { const from = await page.ask(`document.getElementById('press').click(); return ${clock}`); await page.waitFor(`return ${clock} > ${from + 2}`, 'the doors have had their time'); return page.ask(wide) }
+  const press = async () => { await page.ask(`document.getElementById('press').click()`); await moved(); return page.ask(wide) }
   const open = await press()
   assert.ok(open > shut + 0.3, `the doors stand out: ${shut} shut, ${open} open`)
   assert.equal(await page.ask(`return document.getElementById('press').textContent`), 'Shut it')
