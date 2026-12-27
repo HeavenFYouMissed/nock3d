@@ -240,7 +240,8 @@ test('the sports car: its button is there from the start, opens it and shuts it,
   const host = await hostSite(path.join(out, 'site')), page = await openPage(`${host.url}scenes/sports-car/`, { width: 1000, height: 700 })
   t.after(async () => { await page.close(); await host.close() })
   if (page.software) return t.skip('no graphics card here')
-  await page.waitFor(`${stands} && !document.getElementById('press').disabled`, 'the car')
+  // Until its first frame has played, the car measures 0.095 narrower than it stands.
+  await page.waitFor(`${stands} && !document.getElementById('press').disabled && nock3dViewer.scene.figure.debug.motionSeconds > 0`, 'the car')
   const wide = `return Math.max(...nock3dViewer.scene.corners().map(point => Math.abs(point[2])))`, shut = await page.ask(wide)
   const press = async () => { await page.ask(`document.getElementById('press').click()`); await new Promise(resolve => setTimeout(resolve, 2500)); return page.ask(wide) }
   assert.ok(await press() > shut + 0.3, 'the doors stand out')
